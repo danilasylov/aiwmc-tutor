@@ -1,0 +1,49 @@
+# зависимости
+/node_modules
+/.pnp
+.pnp.*
+
+# next.js
+/.next/
+/out/
+/build
+
+# прочее
+.DS_Store
+*.pem
+
+# логи
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.pnpm-debug.log*
+
+# переменные окружения — здесь живут ключи API, в репозиторий не попадают никогда
+.env*
+!.env.example
+
+# typescript
+*.tsbuildinfo
+next-env.d.ts
+
+# --- данные, а не код -----------------------------------------------------
+# Локальные загрузки и рабочее хранилище. Стартовая общая библиотека лежит в library/.
+/book
+/storage
+
+# Результат работы npm run extract / npm run dict — генерируется из книг,
+# весит десятки мегабайт и восстанавливается запуском скриптов.
+/public/data
+
+# Офлайн-словарь WikDict (~20 МБ), скачивается автоматически при npm run dict
+/wikdict
+
+# SQLite приложения и каталог, куда она пишется в dev-режиме
+*.sqlite3
+*.sqlite3-wal
+*.sqlite3-shm
+*.db
+/data
+
+# Диагностика браузерных тестов
+/test-results/

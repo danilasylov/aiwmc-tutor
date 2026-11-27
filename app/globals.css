@@ -1,0 +1,7028 @@
+@import "tailwindcss";
+
+:root {
+  --paper: #fbf9f4;
+  --ink: #22201c;
+  --ink-soft: #6b665c;
+  --ink-faint: #a29b8d;
+  --rule: #e3ddd0;
+  --accent: #b4501e;
+  --accent-soft: #f3dcc9;
+  --bar-bg: #ffffff;
+  --bar-shadow: 0 -1px 0 var(--rule), 0 -12px 28px rgba(34, 32, 28, 0.06);
+  /* красный «опасных» действий — удаление книги, удаление аккаунта, ошибки загрузки.
+     Отдельно от --accent (жжёная охра): тот значит «важное», этот — «назад не вернуть». */
+  --danger: #c02a1d;
+  /* зелёный «верного ответа» — пока только выбор перевода. Отдельный токен, а не --accent:
+     акцентом здесь помечено важное, а нужен смысл «угадал», и рядом с красной ошибкой он
+     обязан читаться как её пара.
+
+     Оттенок не подобран на глаз, а посчитан, и главное число тут не контраст с бумагой (8.4,
+     с запасом), а РАЗНОС ПО ЯРКОСТИ С --danger: 1.89×. Красный и зелёный — худшая пара для
+     самой частой формы дальтонизма, и различать их приходится по светлоте; при первом
+     значении (#3d7a35) разнос был 1.17×, то есть для такого читателя оба варианта выглядели
+     бы одинаково. Отсюда тёмный, а не травяной: он уходит от красного вниз по яркости.
+     Правило то же, что у --stage-* и --heat-*: менять шаг вручную, не пересчитав, — способ
+     сломать шкалу. Цвет при этом не единственный носитель ответа: у помеченных вариантов
+     меняется и рамка, а ошибочный вариант — всегда тот, по которому человек нажал сам. */
+  --right: #1f5518;
+
+  /* Дашборд. --surface — «бумага чуть белее фона», подложка карточек со статистикой;
+     она же цвет просветов между столбиками (просвет, а не рамка, разделяет метки).
+     --stage-* — ординальная шкала одного тона (новые → на изучении → выучено): порядок
+     этапов значим, поэтому светлее→темнее по одному тону, а не три разных цвета.
+     Шаги не подобраны на глаз: они прогнаны через валидатор палитры (монотонная светлота,
+     шаг ΔL ≥ 0.06, светлый конец ≥ 2:1 к подложке). Менять — только вместе с проверкой. */
+  --surface: #fffdf7;
+  --chart-mark: var(--accent);
+  --chart-track: var(--accent-soft);
+  --chart-grid: var(--rule);
+  --stage-1: #daa085;
+  --stage-2: #c56940;
+  --stage-3: #9b3b00;
+
+  /* Шкала тепловой карты — глинистый тон Anthropic (#d97757 в середине), тот же оттенок,
+     что и акцент приложения (обе краски ~45° по OKLCH), просто в пяти светлотах. Отдельная
+     от --stage-*: там три шага и своя проверка, тут пять и «ноль» обязан читаться как
+     отсутствие, а не как малое значение. Шаг 0 — тёплый нейтральный, без цветности:
+     «не читал» отличается от «читал чуть-чуть» именно этим, а не светлотой. Шаги 1–4
+     монотонны по яркости (Y ≈ 0.61 → 0.41 → 0.29 → 0.13), соседние различаются не меньше
+     чем в 1.3 раза — на глаз шаги не подбирать. */
+  --heat-0: #ece8df;
+  --heat-1: #efc3a6;
+  --heat-2: #e09b72;
+  --heat-3: #d97757;
+  --heat-4: #a34a2b;
+
+  --reading-size: 1.22rem;
+  --reading-leading: 1.75;
+  --bar-height: 3.4rem;
+  --header-height: 3rem;
+  /* Начальное приближение высоты .nav (одна строка ссылок) — до того, как Nav.tsx измерит
+     её по-настоящему и перезапишет переменную точным значением в пикселях. Реальная высота
+     не постоянна: на узком экране ссылки переносятся на вторую строку (см. медиа-запрос
+     ниже), поэтому дальше в разметке всегда используется var(--nav-height), а не число. */
+  --nav-height: 3.4rem;
+}
+
+/* тёмная тема — не чёрный экран, а тёмная тёплая бумага: тот же коричневатый оттенок, что и днём.
+   Системная тема (эта секция) и явный выбор в кнопке «Aa» (app/lib/theme.ts, атрибут
+   data-theme на <html>) — два независимых источника, поэтому набор переменных объявлен дважды:
+   тут — только когда система тёмная и человек её не переопределил на светлую вручную
+   (:not([data-theme="light"])); ниже — безусловно, когда выбрана тёмная вручную, даже если
+   система светлая. Без :not(...light) выбор «светлая» на тёмной системе не подействовал бы —
+   этот блок продолжил бы перекрывать :root своими значениями. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --paper: #2b2723;
+    --ink: #ece6da;
+    --ink-soft: #b4aa9a;
+    --ink-faint: #8b8173;
+    --rule: #413b33;
+    --accent: #e89e66;
+    --accent-soft: #4b382a;
+    --bar-bg: #34302a;
+    --bar-shadow: 0 -1px 0 var(--rule), 0 -12px 28px rgba(0, 0, 0, 0.3);
+    /* на тёмной бумаге тот же красный уходит в грязь — светлее и мягче */
+    --danger: #ef7d6b;
+    /* зелёный переворачивается, как и всё здесь: на тёмной бумаге он светлее красного, а не
+       темнее. Разнос по яркости с --danger сохранён — 1.79× */
+    --right: #a8db90;
+    /* тёмная тема не переворачивает светлую шкалу автоматически: свои шаги, прогнанные
+       валидатором против тёмной подложки. Больше прогресса — светлее, а не темнее. */
+    --surface: #322e29;
+    --stage-1: #89552b;
+    --stage-2: #cd7b38;
+    --stage-3: #f6b483;
+    /* Тёмная тема шкалу переворачивает: ноль — чуть светлее бумаги, дальше к свету. */
+    --heat-0: #423b32;
+    --heat-1: #6b4632;
+    --heat-2: #a2603f;
+    --heat-3: #d97757;
+    --heat-4: #f2ae8b;
+  }
+}
+
+:root[data-theme="dark"], .mirror-viewport[data-theme="dark"] {
+  --paper: #2b2723;
+  --ink: #ece6da;
+  --ink-soft: #b4aa9a;
+  --ink-faint: #8b8173;
+  --rule: #413b33;
+  --accent: #e89e66;
+  --accent-soft: #4b382a;
+  --bar-bg: #34302a;
+  --bar-shadow: 0 -1px 0 var(--rule), 0 -12px 28px rgba(0, 0, 0, 0.3);
+  --danger: #ef7d6b;
+  --right: #a8db90;
+  --surface: #322e29;
+  --stage-1: #89552b;
+  --stage-2: #cd7b38;
+  --stage-3: #f6b483;
+  --heat-0: #423b32;
+  --heat-1: #6b4632;
+  --heat-2: #a2603f;
+  --heat-3: #d97757;
+  --heat-4: #f2ae8b;
+}
+
+html,
+body {
+  /* min-height, не height: иначе на страницах длиннее одного экрана body «схлопывается»
+     до высоты вьюпорта (overflow: visible её просто не обрезает, а показывает поверх), и
+     все sticky-элементы внутри — например .chapter-head — перестают прилипать при скролле. */
+  min-height: 100%;
+}
+
+html {
+  /* Полоса прокрутки держит своё место всегда, есть контент для неё или нет (2026-09-17,
+     жалоба: «экран дёргается на несколько пикселей» в выборе перевода). Центрованные колонки
+     этого приложения (main.toc, .review-page и другие) меряют центр от ширины окна ПРОСМОТРА,
+     а не документа; на классической (не оверлейной) полосе появление скролла отбирает у окна
+     просмотра её ширину — 15–17px — и всё центрованное на странице синхронно съезжает влево
+     на половину этого. Ответ в выборе перевода добавляет карточке блок с кнопкой «Дальше», и
+     если страница ровно на грани высоты экрана, именно этот момент и включает полосу.
+     Измерено: до ответа карточка высотой ≈464px, после — ≈525px (headless Chrome, реальные
+     правила). scrollbar-gutter держит место для полосы заранее, так что её появление или
+     исчезновение веса контента не меняет — специфичного случая «на этой странице» не нужно,
+     сдвинуться от появления скролла может любая центрованная страница при любой смене высоты. */
+  scrollbar-gutter: stable;
+}
+
+body {
+  background: var(--paper);
+  color: var(--ink);
+  font-family: 'Inter', ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ---------- иконки (app/components/icons.tsx) ---------- */
+
+/* Размер иконки считается от кегля родителя, а не задан числом: одна и та же <SpeakerIcon />
+   стоит и в полосе перевода (0.9rem), и в примерах справочника (0.85rem), и всюду попадает
+   в строку. 1.15em, а не 1em, — рисунок внутри сетки 24×24 не касается краёв, и «в размер
+   буквы» иконка выглядит мельче текста, рядом с которым стоит. */
+.icon {
+  /* preflight у Tailwind делает svg display:block — иначе иконка внутри ссылки уезжает
+     на отдельную строку. В кнопках-флексах это ничего не меняет, там элементы и так блочные. */
+  display: inline-block;
+  width: 1.15em;
+  height: 1.15em;
+  flex: none;
+  /* опускаем ниже базовой линии на половину «лишней» высоты — иконка встаёт по центру
+     строчных букв, а не вершиной на базовую линию */
+  vertical-align: -0.22em;
+}
+
+.icon-trash {
+  color: var(--danger);
+}
+
+.icon-flame {
+  color: var(--accent);
+}
+
+/* Стрелка перехода — шеврон без хвостика. Мельче текста и чуть жирнее: на 0.9em линия
+   в 1.7 выглядит бледной ниткой рядом с буквами. */
+.icon-chevron {
+  width: 0.9em;
+  height: 0.9em;
+  vertical-align: -0.1em;
+  stroke-width: 2.1;
+}
+
+.icon-chevron-back {
+  margin-right: 0.15em;
+}
+
+.icon-chevron-next {
+  margin-left: 0.15em;
+}
+
+/* ---------- навигация ---------- */
+
+.nav {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 10;
+  background: var(--paper);
+  display: flex;
+  gap: 1.5rem;
+  padding: 1rem 1.5rem;
+  font-size: 0.85rem;
+  border-bottom: 1px solid var(--rule);
+  /* Пункты не переносятся и не сжимаются: когда не помещаются (планшет, телефон), строка
+     прокручивается вбок (2026-09-30, просьба владельца — на планшете «Мои слова (22)» и «Мои
+     ученики» ломались на две строки и ряд расползался по высоте). */
+  white-space: nowrap;
+  overflow-x: auto;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+  /* смещение при скролле пишет Nav.tsx напрямую в style.top, без CSS-transition — та же
+     механика 1:1 со скоростью жеста, что и у шапки чтения (.chapter-head в Reader.tsx):
+     прячется вверх при скролле вниз, возвращается при скролле вверх. */
+}
+
+/* Занимает место в потоке страницы вместо самого .nav — тот теперь position:fixed и из
+   потока выпал. Высота держится в var(--nav-height), которую меряет и обновляет Nav.tsx
+   (там же, где считается смещение), а не фиксированным числом — на узком экране ссылки
+   переносятся на вторую строку, и высота меняется. */
+.nav-spacer {
+  height: var(--nav-height);
+}
+
+.nav::-webkit-scrollbar {
+  display: none;
+}
+
+.nav > * {
+  flex-shrink: 0;
+}
+
+.nav a {
+  color: var(--ink-soft);
+  text-decoration: none;
+}
+
+.nav a:hover,
+.nav a.active {
+  color: var(--accent);
+}
+
+/* ---------- библиотека ---------- */
+
+/* шире обычной колонки чтения — карточкам с обложками нужно больше места */
+.library-page {
+  max-width: 64rem;
+}
+
+.library {
+  margin-top: 2.5rem;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr));
+  gap: 2rem 1.5rem;
+}
+
+.library li a {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  color: inherit;
+  text-decoration: none;
+}
+
+.library .cover {
+  aspect-ratio: 2 / 3;
+  width: 100%;
+  object-fit: cover;
+  border-radius: 4px;
+  background: var(--rule);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.15), 0 8px 20px rgba(0, 0, 0, 0.12);
+  transition: transform 120ms ease, box-shadow 120ms ease;
+}
+
+.library li a:hover .cover {
+  transform: translateY(-2px);
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2), 0 12px 28px rgba(0, 0, 0, 0.18);
+}
+
+.library .cover.placeholder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.75rem;
+  text-align: center;
+  font-family: ui-serif, Georgia, serif;
+  font-size: 0.85rem;
+  line-height: 1.3;
+  color: var(--ink-soft);
+  background: color-mix(in srgb, var(--accent) 8%, var(--rule));
+}
+
+.library .name {
+  margin-top: 0.4rem;
+  font-family: ui-serif, Georgia, serif;
+  font-size: 0.95rem;
+  line-height: 1.3;
+}
+
+.library .author {
+  color: var(--ink-faint);
+  font-size: 0.8rem;
+}
+
+.library .state {
+  font-size: 0.72rem;
+  color: var(--ink-faint);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- шапка книги (оглавление одной книги) ---------- */
+
+.book-head {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 1.25rem;
+}
+
+.book-delete {
+  position: absolute;
+  top: 0;
+  right: 0;
+  display: inline-flex;
+  border: none;
+  background: none;
+  padding: 0.25rem;
+  font-size: 1.1rem;
+  line-height: 1;
+  cursor: pointer;
+  opacity: 0.75;
+}
+
+.book-delete:hover:not(:disabled) {
+  opacity: 1;
+}
+
+.book-delete:disabled {
+  cursor: default;
+  opacity: 0.4;
+}
+
+.book-head .cover {
+  flex: none;
+  width: 6rem;
+  aspect-ratio: 2 / 3;
+  object-fit: cover;
+  border-radius: 4px;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.15), 0 8px 20px rgba(0, 0, 0, 0.12);
+  background: var(--rule);
+}
+
+.book-head .cover.placeholder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.5rem;
+  text-align: center;
+  font-family: ui-serif, Georgia, serif;
+  font-size: 0.7rem;
+  line-height: 1.25;
+  color: var(--ink-soft);
+  background: color-mix(in srgb, var(--accent) 8%, var(--rule));
+}
+
+/* .toc — универсальная обёртка «узкой страницы» (библиотека, дашборд, «мои слова»,
+   повторение, страница книги и т.д.), и .toc h1 — её родовой заголовок, теперь Manrope.
+   Название САМОЙ КНИГИ — исключение: это содержимое книги, а не подпись экрана, и должно
+   остаться Georgia вместе с остальным book-контентом (.reading, .chip .en и т.д. — см.
+   комментарий у @font-face выше). .toc .book-head h1 специфичнее .toc h1 ровно настолько,
+   чтобы победить независимо от порядка правил в файле. */
+.toc .book-head h1 {
+  margin: 0;
+  font-family: ui-serif, Georgia, "Times New Roman", serif;
+}
+
+.book-progress {
+  margin-top: 0.5rem;
+  color: var(--ink-faint);
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- оглавление ---------- */
+
+.toc {
+  max-width: 46rem;
+  margin: 0 auto;
+  padding: 2rem 1.5rem 6rem;
+}
+
+.toc h1 {
+  font-family: 'Manrope', ui-sans-serif, system-ui, sans-serif;
+  font-size: 2rem;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+}
+
+.toc .author {
+  color: var(--ink-soft);
+  margin-top: 0.35rem;
+  font-size: 0.95rem;
+}
+
+/* Ряд «Добавить книгу»/«Загрузить» + «Тема»: обе кнопки — flex-элементы фиксированного
+   контента, .add-book-btn ещё и с min-width, чтобы смена подписи не меняла её ширину и не
+   двигала соседнюю «Тема». Памятка про формат/размер и ошибка загрузки — flex-basis: 100%,
+   тот же приём, что и переносит их на свою строку в этом же wrap-контейнере, не задевая
+   ширину и позицию кнопок над ними. */
+.library-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 0.6rem;
+}
+
+.add-book-btn {
+  min-width: 10.5rem;
+  text-align: center;
+}
+
+.upload-notice {
+  flex-basis: 100%;
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.upload-notice .author {
+  margin: 0;
+}
+
+/* ---------- окно подписки (PaywallModal) ---------- */
+
+/* Единственное место ВНУТРИ приложения, живущее в палитре обзора (Coda), а не читалки.
+   Полное обоснование — в шапке app/components/PaywallModal.tsx; коротко: цвета читалки
+   сделаны не отвлекать от текста книги, а это единственный экран, которому положено
+   отвлечь, и он обязан выглядеть продолжением витрины, откуда человек пришёл.
+
+   Цвета захардкожены, а не взяты из токенов `.promo`: те объявлены на самом `.promo` и
+   сюда не достают (окно рисуется в дереве приложения). Это же обходит ловушку из
+   CLAUDE.md — токен из светло-тёмной пары пришлось бы отдельно перекрывать под тёмную
+   тему, а здесь ей нечего перекрывать: окно светлое всегда, как `.auth` и `/about`.
+
+   ЛОВУШКА СВЕРХУ: PayButton рендерит `.btn`, у приложенческой кнопки есть
+   `border: 1px solid var(--accent)`, и `.paywall-modal .btn` обязан гасить КАЖДОЕ
+   объявленное там свойство — иначе вокруг чёрной кнопки появляется глиняная рамка
+   читалки. Та же история, что описана над `.promo .btn`. */
+
+.paywall-back {
+  position: fixed;
+  inset: 0;
+  /* Выше всего в приложении: у навигации z-index: 10, у полосы перевода — 9. */
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.5rem;
+  overflow-y: auto;
+  background: rgb(33 33 33 / 0.55);
+  backdrop-filter: blur(2px);
+  animation: paywall-in 0.16s ease-out;
+}
+
+/* Сама карточка-баннер: кремовая бумага, чёрная рамка, жёсткая печатная тень. Отделена от
+   `.paywall-modal` (это уже поведение окна: подложка, всплытие, крестик), потому что тем же
+   баннером говорят экраны без сессии-в-окне — приглашение ученика /join/<код> и приглашение
+   стать учителем /teacher/<токен>. Один вид на все предложения: человек видит его на витрине,
+   в окне подписки и в приглашении, и это должно читаться как одно и то же обещание.
+
+   Цвета зашиты числами, а не взяты из токенов `.promo`: те объявлены на самом `.promo` и
+   наружу не выходят, а карточка живёт и внутри приложения (окно поверх читалки). Светлая при
+   любой теме — это вставка, а не рабочая поверхность. */
+.offer-card {
+  width: 100%;
+  max-width: 33rem;
+  padding: 2.5rem 2.75rem 2.25rem;
+  border: 2px solid #212121;
+  border-radius: 12px;
+  box-shadow: 10px 10px 0 0 #000;
+  background: #fff6ec;
+  color: #212121;
+  font-family: 'Inter', ui-sans-serif, system-ui, sans-serif;
+}
+
+.paywall-modal {
+  position: relative;
+  margin: auto;
+  animation: paywall-rise 0.18s ease-out;
+}
+
+/* Страница-баннер: та же карточка, но посреди бумаги читалки, без подложки и крестика.
+   Фон намеренно приложенческий (#fbf9f4), а не кремовый с витрины — решение владельца:
+   типографика и карточка витринные, земля под ними своя. */
+.offer-page {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: calc(100dvh - var(--header-height, 3rem));
+  padding: 3rem 1.25rem;
+}
+
+html:has(.offer-page),
+body:has(.offer-page) {
+  color-scheme: light;
+  background: #fbf9f4;
+}
+
+/* Второстепенное действие под чёрной кнопкой — отказ («Передумал», «не сейчас»). Ссылкой и
+   по центру: равный вес у согласия и отказа превратил бы приглашение в вопрос без ответа. */
+.offer-aside {
+  margin: 1rem 0 0;
+  color: #666;
+  font-size: 0.9375rem;
+  text-align: center;
+}
+
+@keyframes paywall-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes paywall-rise {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+
+/* Уважаем «поменьше движения»: окно всё равно должно появляться, но без наплыва. */
+@media (prefers-reduced-motion: reduce) {
+  .paywall-back,
+  .paywall-modal {
+    animation: none;
+  }
+}
+
+.paywall-x {
+  position: absolute;
+  top: 0.9rem;
+  right: 0.9rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.1rem;
+  height: 2.1rem;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: #666;
+  font-size: 1.15rem;
+  cursor: pointer;
+}
+
+.paywall-x:hover {
+  background: rgb(33 33 33 / 0.06);
+  color: #212121;
+}
+
+/* Без своего :focus-visible крестик доставался системному синему кольцу — та же ловушка,
+   что у .btn:focus-visible (см. комментарий там): оба окна (PaywallModal, DiscountBanner)
+   переводят на него фокус программно в эффекте при открытии, чтобы Tab не гулял по
+   странице под подложкой, а Chrome рисует своё кольцо на любой фокус, включая
+   программный. Цвет — хардкодом, тем же числом, что у .pw-ember: переменные `.promo`
+   (--color-ember-orange) сюда не достают, а окно намеренно светлое в обеих темах, так что
+   var(--accent) — который меняется между темами — был бы неверным выбором. */
+.paywall-x:focus-visible {
+  outline: 2px solid #ee5a29;
+  outline-offset: 2px;
+}
+
+.paywall-x .icon {
+  vertical-align: 0;
+}
+
+.pw-eyebrow {
+  margin: 0 0 0.75rem;
+  color: #ee5a29;
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+
+.offer-card h1,
+.offer-card h2 {
+  /* Тот же шрифт и та же посадка, что у заголовков обзора. */
+  margin: 0 0 1rem;
+  max-width: 14ch;
+  font-family: 'Manrope', ui-sans-serif, system-ui, sans-serif;
+  font-size: clamp(1.75rem, 5vw, 2.375rem);
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+}
+
+.pw-ember {
+  color: #ee5a29;
+}
+
+.pw-sub {
+  margin: 0 0 1.5rem;
+  color: #666;
+  font-size: 1.0625rem;
+  line-height: 1.45;
+}
+
+/* Не маркированный список, а три строки с янтарной галочкой-чертой слева: маркеры
+   браузера в эту типографику не встают, а отступ под них съедает ширину. */
+.pw-list {
+  margin: 0 0 1.75rem;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 0.6rem;
+}
+
+.pw-list li {
+  position: relative;
+  padding-left: 1.6rem;
+  font-size: 1rem;
+  line-height: 1.4;
+  color: #666;
+}
+
+.pw-list li::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0.55em;
+  width: 0.85rem;
+  height: 2px;
+  border-radius: 1px;
+  background: #ee5a29;
+}
+
+.pw-list b {
+  color: #212121;
+  font-weight: 700;
+}
+
+.pw-price {
+  margin: 0 0 1.25rem;
+  font-family: 'Manrope', ui-sans-serif, system-ui, sans-serif;
+  font-size: 2.5rem;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.03em;
+}
+
+.pw-price small {
+  font-family: 'Inter', ui-sans-serif, system-ui, sans-serif;
+  font-size: 0.9375rem;
+  font-weight: 500;
+  color: #666;
+  letter-spacing: 0;
+}
+
+/* Гасим приложенческий `.btn` целиком — см. ловушку в шапке блока. */
+.offer-card .btn {
+  display: block;
+  width: 100%;
+  padding: 1rem 1.5rem;
+  border: 0;
+  border-radius: 12px;
+  background: #000;
+  box-shadow: rgb(33 33 33) 0 0 0 1.5px inset;
+  color: #fff;
+  font: inherit;
+  font-size: 1rem;
+  font-weight: 600;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.offer-card .btn:hover:not(:disabled) {
+  background: #ee5a29;
+  box-shadow: rgb(238 90 41) 0 0 0 1.5px inset;
+  filter: none;
+}
+
+/* Ошибка оплаты — чернилами, а не янтарём: янтарь на кремовой бумаге даёт около 3,4:1,
+   для текста этого мало. Роль «это сбой» берёт на себя янтарная черта слева. */
+.offer-card .auth-error {
+  margin: 0.9rem 0 0;
+  padding-left: 0.75rem;
+  border-left: 3px solid #ee5a29;
+  color: #212121;
+  font-size: 0.9375rem;
+  font-weight: 500;
+}
+
+.pw-foot {
+  margin: 1.5rem 0 0;
+  padding-top: 1.25rem;
+  border-top: 1px solid #e0e0e0;
+  color: #8e8e8e;
+  font-size: 0.875rem;
+  line-height: 1.45;
+}
+
+/* Ссылка внутри окна — янтарём, а не синим по умолчанию: своего правила для `a` в этом
+   файле нет вовсе, и без этой строки браузерная ссылка выглядела бы чужой на кремовой
+   бумаге окна. Появилась вместе с PaymentResultModal — у PaywallModal ссылок нет. */
+.offer-card a {
+  color: #ee5a29;
+}
+
+@media (max-width: 34rem) {
+  .paywall-back {
+    padding: 1rem;
+  }
+
+  .offer-card {
+    padding: 2rem 1.5rem 1.75rem;
+    box-shadow: 6px 6px 0 0 #000;
+  }
+
+  .offer-card h1,
+  .offer-card h2 {
+    max-width: none;
+  }
+}
+
+/* ---------- баннер скидки после пробного периода (DiscountBanner.tsx) ---------- */
+
+/* Большое окно, не липкая полоса (переделано в тот же день по просьбе владельца) — те же
+   классы, что у PaywallModal/PaymentResultModal (.paywall-back, .paywall-modal.offer-card,
+   .pw-*), и своих правил здесь почти нет: то, что действительно нужно только этому экрану, —
+   зачёркнутая старая цена и строка таймера. */
+
+/* Обычный <s> идёт сплошной линией через цифры и рубль одинаковой толщины с самим текстом —
+   рядом с жирной новой ценой это читалось как опечатка, а не как «было». Своя, более лёгкая
+   зачёркивающая линия и приглушённый цвет говорят «эта цена больше не считается» яснее. */
+.pw-was {
+  margin-right: 0.15em;
+  color: #8e8e8e;
+  text-decoration: line-through;
+  text-decoration-thickness: 1px;
+  text-decoration-color: #8e8e8e;
+}
+
+.pw-timer {
+  margin: -0.75rem 0 1.5rem;
+  color: #b3261e;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- ярлык-напоминание о скидке (DiscountBanner.tsx::DiscountBadge) ---------- */
+
+/* На вкладке «Аккаунт» (Nav.tsx) и на кнопке «Оформить подписку» (AccountPanel.tsx) — два
+   места, одна и та же кнопка-компонент. --danger, а не свой красный: это тот самый красный,
+   которым в приложении уже помечено «внимание сюда», а не третий оттенок в палитре ради
+   одного ярлыка. */
+.discount-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.05rem 0.45rem;
+  border: 0;
+  border-radius: 999px;
+  background: var(--danger);
+  color: #fff;
+  font-size: 0.72rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.5;
+  cursor: pointer;
+}
+
+.discount-badge:hover {
+  filter: brightness(1.1);
+}
+
+/* Ссылка «Аккаунт» + ярлык — один элемент строки шапки (.nav — flex с gap: 1.5rem), иначе
+   ярлык встал бы отдельным пунктом меню на расстоянии этого гэпа, а не вплотную к ссылке. */
+.nav-account {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+/* У кнопки «Оформить подписку» ярлык не рядом, а НА кнопке — счётчик уведомлений на углу
+   иконки приложения, а не подпись сбоку. inline-block, а не flex: ярлыку внутри нужна не
+   соседняя ячейка ряда, а точка отсчёта для position:absolute, и ею становится сама кнопка
+   через этот блок. */
+.account-pay-row {
+  position: relative;
+  display: inline-block;
+}
+
+.account-pay-row .discount-badge {
+  position: absolute;
+  top: 0;
+  right: 0;
+  /* половина ярлыка снаружи угла кнопки, половина внутри — тот самый оттиск iOS-бейджа,
+     а не плашка, целиком висящая в воздухе рядом. */
+  transform: translate(35%, -45%);
+  box-shadow: 0 0 0 2px var(--paper);
+}
+
+.toc ol {
+  margin-top: 2.5rem;
+  border-top: 1px solid var(--rule);
+}
+
+.toc li a {
+  display: flex;
+  align-items: baseline;
+  gap: 0.9rem;
+  padding: 0.85rem 0.25rem;
+  border-bottom: 1px solid var(--rule);
+  color: inherit;
+  text-decoration: none;
+}
+
+.toc li a:hover {
+  background: color-mix(in srgb, var(--accent) 6%, transparent);
+}
+
+.toc .part {
+  padding: 1.6rem 0 0.5rem;
+  font-size: 0.72rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ink-faint);
+}
+
+.toc .num {
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-faint);
+  font-size: 0.85rem;
+  min-width: 2ch;
+  text-align: right;
+}
+
+.toc .name {
+  flex: 1;
+  font-family: ui-serif, Georgia, serif;
+  font-size: 1.05rem;
+}
+
+.toc .state {
+  font-size: 0.78rem;
+  color: var(--ink-soft);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- страница чтения ---------- */
+
+.chapter-head {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 5;
+  height: var(--header-height);
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 0 1.25rem;
+  background: var(--paper);
+  border-bottom: 1px solid var(--rule);
+  font-size: 0.85rem;
+  /* смещение при скролле пишет Reader.tsx напрямую в style.top, без CSS-transition — иначе
+     шапка едет по таймеру, а не со скоростью самого жеста. Не transform.
+     ВАЖНО: не добавляйте сюда transform / filter / backdrop-filter / perspective / will-change
+     ни на этот селектор, ни на его инлайн-стиль. Любое из них создаёт новый containing block
+     для потомков с position:fixed — а .bar (перевод слова) теперь ребёнок шапки (см. ниже) и
+     в портретной раскладке сам становится position:fixed, чтобы прижаться ко дну экрана.
+     С containing block на шапке он прижимался бы ко дну самой шапки (3rem), а не экрана —
+     ровно так и было обнаружено на реальном iPhone. */
+}
+
+.chapter-head a {
+  /* крупнее самой шапки (0.85rem) — и текст, и стрелка перед ним (она в em, растёт вместе
+     с этим font-size), не трогая кегль остального ряда (перевод слова, кнопка «Aa» и т.д.) */
+  font-size: 1.05rem;
+  color: var(--ink-soft);
+  text-decoration: none;
+}
+
+.chapter-head a:hover {
+  color: var(--accent);
+}
+
+/* Возврат к оглавлению — одна стрелка без слова (2026-09-08). Пока подпись стояла рядом,
+   шеврон был при ней значком и мог быть мельче текста (.icon-chevron — 0.9em); оставшись
+   один, он стал самим элементом управления, и мельче кегля шапки читался бы уже как
+   случайная закорючка. Отсюда всё разом: круглая область нажатия 2.25rem (палец попадает
+   уверенно, и она укладывается в 3rem высоты шапки), стрелка во весь её кегль и линия
+   толще набора — 2.4 против 2.1 у шеврона в строке текста, иначе на таком размере она
+   выглядит проволочной. Отрицательный отступ слева возвращает угол стрелки примерно туда,
+   где он стоял до появления круглой подложки. */
+.chapter-head .to-chapters {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  margin-left: -0.45rem;
+  border-radius: 50%;
+  font-size: 1.6rem;
+}
+
+.chapter-head .to-chapters .icon-chevron {
+  width: 1em;
+  height: 1em;
+  /* в inline-flex по центру выравнивает контейнер — сдвиги, рассчитанные на базовую
+     линию строки, здесь только уводят стрелку из центра круга */
+  margin: 0;
+  vertical-align: 0;
+  stroke-width: 2.4;
+}
+
+.chapter-head .to-chapters:hover {
+  background: var(--accent-soft);
+}
+
+/* ---------- настройки чтения (кнопка Aa в шапке) ---------- */
+
+.reading-settings {
+  position: relative;
+  margin-left: auto;
+}
+
+/* Кнопка «Тема» вне читалки (ThemeButton.tsx) — та же панель, что .reading-settings-panel
+   ниже, но без margin-left: auto — та рассчитана на шапку чтения, где кнопка «Aa» прибита
+   к правому краю; тут кнопка стоит в общем ряду рядом с другими и не должна разъезжаться. */
+.theme-picker {
+  position: relative;
+  display: inline-block;
+}
+
+.reading-progress {
+  color: var(--ink-faint);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.reading-settings-toggle {
+  font: inherit;
+  font-weight: 600;
+  color: var(--ink-soft);
+  background: none;
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+  padding: 0.3rem 0.6rem;
+  cursor: pointer;
+}
+
+.reading-settings-toggle:hover {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+
+.reading-settings-panel {
+  position: absolute;
+  top: calc(100% + 0.5rem);
+  right: 0;
+  z-index: 6;
+  width: 14rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  padding: 1rem;
+  background: var(--bar-bg);
+  border: 1px solid var(--rule);
+  border-radius: 10px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15);
+}
+
+.reading-settings-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  font-size: 0.85rem;
+  color: var(--ink-soft);
+}
+
+.reading-settings-size {
+  display: flex;
+  gap: 0.4rem;
+}
+
+.reading-settings-size button {
+  font: inherit;
+  color: var(--ink);
+  background: none;
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+  width: 2rem;
+  height: 2rem;
+  cursor: pointer;
+}
+
+.reading-settings-size button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.reading-settings-theme {
+  display: flex;
+  gap: 0.5rem;
+}
+
+/* Кружки цвета темы вместо подписей словами — не текст, а сам цвет («светлая»/«тёмная» и
+   вправду выглядят так), и втрое уже трёх текстовых кнопок, так что ряд гарантированно
+   помещается в фиксированную ширину .reading-settings-panel, не вылезая за её край.
+   Цвета захардкожены (а не var(--paper) и т.п.) намеренно: кружок «светлая» должен выглядеть
+   светлым, даже когда сейчас включена тёмная тема, и наоборот — переменные же в этот момент
+   указывают на текущую тему, а не на ту, что предлагает сам кружок. */
+.reading-settings-theme .swatch {
+  width: 1.5rem;
+  height: 1.5rem;
+  flex: none;
+  padding: 0;
+  border-radius: 50%;
+  border: 2px solid var(--rule);
+  cursor: pointer;
+}
+
+.reading-settings-theme .swatch.light {
+  background: #fbf9f4;
+}
+
+.reading-settings-theme .swatch.dark {
+  background: #2b2723;
+}
+
+.reading-settings-theme .swatch.system {
+  background: linear-gradient(135deg, #fbf9f4 50%, #2b2723 50%);
+}
+
+.reading-settings-theme .swatch:hover {
+  border-color: var(--accent);
+}
+
+.reading-settings-theme .swatch.on {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--accent-soft);
+}
+
+.chapter-title {
+  margin: 0 0 2rem;
+  font-family: 'Inter', ui-sans-serif, system-ui, sans-serif;
+  font-size: 0.85rem;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--ink-faint);
+}
+
+.reading {
+  max-width: 36rem;
+  margin: 0 auto;
+  /* шапка теперь position: fixed, вне потока — сверху компенсируем её высоту сами */
+  padding: calc(var(--header-height) + 2rem) 1.5rem;
+  /* место под фиксированную полосу перевода */
+  padding-bottom: calc(var(--bar-height) + 6rem);
+  font-family: ui-serif, Georgia, "Times New Roman", serif;
+  font-size: var(--reading-size);
+  line-height: var(--reading-leading);
+  hyphens: auto;
+}
+
+.reading h2 {
+  font-size: 1.5rem;
+  line-height: 1.3;
+  margin: 2.5rem 0 1.5rem;
+  font-weight: 600;
+}
+
+.reading h2:first-child {
+  margin-top: 0;
+}
+
+.reading p {
+  margin: 0 0 1.15em;
+  text-align: justify;
+  text-wrap: pretty;
+}
+
+/* кнопка перехода к следующей главе внизу текста — чтобы не тянуться к шапке */
+.chapter-foot {
+  display: flex;
+  justify-content: center;
+  margin-top: 3rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--rule);
+}
+
+/* слово */
+.w {
+  cursor: pointer;
+  border-radius: 3px;
+  transition: background-color 90ms ease;
+}
+
+.w:hover {
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+}
+
+.w.sel {
+  background: var(--accent-soft);
+  box-shadow: inset 0 -2px 0 var(--accent);
+}
+
+/* всё предложение подсвечивается бледнее выбранного слова и подчёркивается целиком —
+   выбранное слово остаётся заметным за счёт более сильной заливки .w.sel выше */
+.s.active {
+  background: color-mix(in srgb, var(--accent) 5%, transparent);
+  box-shadow: inset 0 -2px 0 var(--accent);
+}
+
+/* ---------- карточка слова (переиспользуется в полосе чтения и на /words) ---------- */
+
+.chip {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.chip .en {
+  font-family: ui-serif, Georgia, serif;
+  font-weight: 600;
+  color: var(--accent);
+  white-space: nowrap;
+}
+
+/* вертикальный разделитель между английским словом и переводом в полосе чтения */
+.chip-divider {
+  flex: none;
+  align-self: stretch;
+  width: 1px;
+  margin: 0.3rem 0;
+  background: var(--rule);
+}
+
+.chip .ru {
+  color: var(--ink-soft);
+  font-size: 0.95rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  /* длинный перевод не должен вытолкнуть кнопку сохранения за край экрана */
+  max-width: min(22rem, 45vw);
+}
+
+/* второй смысл другой частью речи (even: «чётный» … нареч. «ещё») — тише основного перевода,
+   после кнопок полосы; размер — как у .bar .chip .ru, чтобы рос вместе с кеглем книги */
+.chip .alt-sense {
+  color: var(--ink-faint);
+  font-size: 0.95rem;
+  white-space: nowrap;
+}
+
+.bar .chip .alt-sense {
+  font-size: 1.11em;
+}
+
+.chip .pos {
+  color: var(--ink-faint);
+  font-size: 0.72rem;
+  font-style: italic;
+  white-space: nowrap;
+}
+
+/* исходная форма слова (walked → walk) — рядом с .pos в полосе чтения, /words и /review */
+.base {
+  color: var(--ink-faint);
+  font-size: 0.72rem;
+  white-space: nowrap;
+}
+
+.save {
+  flex: none;
+  /* inline-flex, а не inline-block: иконка внутри — svg без базовой линии, в обычном
+     потоке она села бы на низ строки и увела бы текст кнопки («✓ изучено») вверх. */
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35em;
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+  background: none;
+  color: var(--ink-soft);
+  font-size: 0.78rem;
+  padding: 0.35rem 0.7rem;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.save:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.save.on {
+  color: var(--accent);
+  border-color: var(--accent-soft);
+  background: var(--accent-soft);
+}
+
+/* Звёздочка «в мнемонику» — тот же переключатель, что .save, но иконка-квадрат, как .speak,
+   а не текстовая таблетка: рядом со «Произнести» она читается как вторая такая же кнопка,
+   а не как отдельная надпись. */
+.star {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+  background: none;
+  color: var(--ink-soft);
+  font-size: 0.9rem;
+  line-height: 1;
+  padding: 0.35rem 0.55rem;
+  cursor: pointer;
+}
+
+.star:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.star.on {
+  color: var(--accent);
+  border-color: var(--accent-soft);
+  background: var(--accent-soft);
+}
+
+.star.on .icon {
+  fill: currentColor;
+}
+
+.speak {
+  position: relative;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+  background: none;
+  color: var(--ink-soft);
+  font-size: 0.9rem;
+  line-height: 1;
+  padding: 0.35rem 0.55rem;
+  cursor: pointer;
+}
+
+.speak:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.speak.on {
+  color: var(--accent);
+  border-color: var(--accent-soft);
+  background: var(--accent-soft);
+}
+
+/* Остаток квоты ИИ-разбора на кнопке 📖 (этап 4) — скрыт для admin и когда квота не пришла. */
+.quota-badge {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  min-width: 15px;
+  height: 15px;
+  padding: 0 3px;
+  border-radius: 8px;
+  background: var(--accent);
+  color: var(--paper);
+  font-size: 0.6rem;
+  line-height: 15px;
+  text-align: center;
+}
+
+/* ---------- панель разбора предложения (DeepSeek напрямую) ---------- */
+
+.analysis-panel {
+  position: fixed;
+  left: 0;
+  right: 0;
+  /* На широком экране .bar больше не отдельная полоса внизу (см. секцию перевода выше) —
+     панели разбора там не от чего отступать, край экрана свободен. В портретной раскладке
+     .bar остаётся нижней полосой поверх контента — панель отступает над ней (медиа-запрос
+     ниже), иначе они перекрывались бы. */
+  bottom: 0;
+  z-index: 9;
+  max-height: 45vh;
+  overflow-y: auto;
+  padding: 1rem 1.25rem calc(1rem + env(safe-area-inset-bottom, 0px));
+  background: var(--bar-bg);
+  border-top: 1px solid var(--rule);
+  box-shadow: var(--bar-shadow);
+  font-family: 'Inter', ui-sans-serif, system-ui, sans-serif;
+  /* Как и у .bar выше: кегль панели следует за размером текста книги (--reading-size пишет
+     Reader.tsx на <html>). Множитель 0.82 подобран так, чтобы при размере по умолчанию
+     (1.22) получился ровно 1rem — прежний унаследованный кегль, от которого посчитаны все
+     размеры внутри. Всё содержимое ниже переведено в em, поэтому растёт целиком, а не
+     разъезжается; за высоту можно не бояться — max-height: 45vh и своя прокрутка. */
+  font-size: clamp(0.88rem, calc(var(--reading-size, 1.22) * 0.82rem), 1.45rem);
+}
+
+/* То же условие, что у .bar (см. секцию перевода выше) — там, где перевод превращается
+   в полноширинную полосу внизу экрана, разбор предложения должен отступать над ней тем же
+   условием, иначе на планшете (pointer: coarse, но не обязательно portrait) они перекроются. */
+@media (orientation: portrait), (pointer: coarse) {
+  .analysis-panel {
+    bottom: var(--bar-height);
+  }
+}
+
+.analysis-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.78em;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-faint);
+}
+
+.analysis-close {
+  display: inline-flex;
+  border: none;
+  background: none;
+  color: var(--ink-soft);
+  cursor: pointer;
+  font-size: 0.9em;
+  line-height: 1;
+  padding: 0.2rem;
+}
+
+.analysis-close:hover {
+  color: var(--accent);
+}
+
+.analysis-sentence {
+  margin-top: 0.6rem;
+  font-family: ui-serif, Georgia, serif;
+  font-style: italic;
+  font-size: 1.15em;
+  color: var(--ink);
+  line-height: 1.5;
+}
+
+.analysis-status {
+  margin-top: 0.75rem;
+  color: var(--ink-faint);
+  font-size: 1em;
+}
+
+/* Тот же индикатор и во время тихого автоповтора после rate limit (SentencePanel.tsx) —
+   loading остаётся true, пока не придёт настоящий ответ, читателю нечего показывать
+   как ошибку. */
+.loading-dots span {
+  display: inline-block;
+  animation: loading-dots-bounce 1.4s infinite ease-in-out both;
+}
+
+.loading-dots span:nth-child(1) {
+  animation-delay: -0.32s;
+}
+
+.loading-dots span:nth-child(2) {
+  animation-delay: -0.16s;
+}
+
+@keyframes loading-dots-bounce {
+  0%,
+  80%,
+  100% {
+    opacity: 0.25;
+    transform: translateY(0);
+  }
+  40% {
+    opacity: 1;
+    transform: translateY(-0.15em);
+  }
+}
+
+.analysis-error {
+  color: var(--accent);
+}
+
+/* Суточная квота разборов исчерпана. Не .analysis-error: это не сбой, а состояние тарифа,
+   и рядом стоит кнопка, а не извинение. Само окно подписки рисуется порталом в body —
+   отсюда его только открывают заново, если человек его закрыл. */
+.analysis-quota {
+  margin-top: 1rem;
+  padding-left: 0.75rem;
+  border-left: 3px solid var(--accent);
+}
+
+.analysis-quota p {
+  margin: 0 0 0.75rem;
+  font-size: 0.95em;
+  line-height: 1.55;
+  color: var(--ink-soft);
+}
+
+.analysis-result {
+  margin-top: 1.5rem;
+  line-height: 1.6;
+  font-size: 1.1em;
+}
+
+.analysis-result p {
+  white-space: pre-wrap;
+}
+
+.analysis-result p + p {
+  margin-top: 0.5rem;
+}
+
+/* ---------- перевод выбранного слова (WordCard) ---------- */
+
+/* .bar — DOM-ребёнок шапки чтения (см. Reader.tsx), но по умолчанию (широкий экран, «как на
+   компьютере») не участник её flex-строки: своим position:fixed он выровнен по той же
+   левой границе, что и текст книги в .reading (тот же max-width и margin:auto), и начинается
+   там же независимо от длины перевода — а не «плавает» по центру шапки. .chapter-head от
+   этого не зависит: «к главам» и «Aa» просто остаются вдвоём в своей строке.
+   На мобильных и планшетах в портретной ориентации (медиа-запрос ниже) он выдёргивается в
+   отдельную полосу на всю ширину внизу экрана: там пальцем удобнее, а верх экрана часто
+   занят браузером. */
+.bar {
+  /* absolute, не fixed: .chapter-head сама position:fixed и служит containing block —
+     .bar так автоматически едет вместе с шапкой при скролле (Reader.tsx двигает шапку
+     через style.top), а не остаётся висеть на верху экрана отдельно от неё */
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  /* та же ширина и центрирование, что у .reading — margin:auto с заданными left/right и
+     max-width корректно центрирует сам блок; текст внутри при этом прижат к его левому
+     краю (justify-content на .bar-scroll ниже), а не к центру */
+  max-width: 36rem;
+  margin: 0 auto;
+  /* ...и те же боковые отступы, что у .reading, иначе «та же ширина» верна только для
+     коробки, а не для текста: у .reading внутри padding 1.5rem, то есть строка книги
+     кончается на 1.5rem раньше края. Без этого отступа перевод обрезался правее, чем
+     кончается текст, и заползал под кнопку «Aa» — при том что .bar-scrollbar ниже уже
+     отбита теми же 1.5rem, и полоска прокрутки показывала правильную границу, а строка
+     под ней — нет. Полоску это не сдвигает: она position: absolute, а padding не меняет
+     padding-box, от которого считаются её left/right. */
+  padding: 0 1.5rem;
+  height: var(--header-height);
+  z-index: 4;
+  background: none;
+  box-shadow: none;
+  pointer-events: none;
+  /* Кегль полосы идёт за размером текста книги: --reading-size (безразмерное число) пишет
+     на <html> Reader.tsx, вне читалки его нет и работает запасное значение. Множитель 0.7 —
+     ровно та пропорция, что была раньше: 0.85rem, унаследованные от .chapter-head, при
+     размере текста по умолчанию 1.22rem. То есть вид по умолчанию не изменился, изменилось
+     только то, что теперь он следует за кнопкой «Aa». clamp — с обоих концов: на самом
+     мелком кегле подпись иначе уходит в нечитаемые 10px, на самом крупном перерастает
+     высоту шапки (--header-height, 3rem). */
+  font-size: clamp(0.78rem, calc(var(--reading-size, 1.22) * 0.7rem), 1.3rem);
+}
+
+.bar .chip {
+  pointer-events: auto;
+}
+
+/* ничего не выбрано — .chip не рендерится, .bar-scroll пустой; на широком экране это
+   пустое место в строке шапки просто не должно ничего занимать */
+.bar.bar-empty {
+  display: none;
+}
+
+.bar-scroll {
+  height: 100%;
+  display: flex;
+  align-items: center;
+  /* при переполнении не сжимаем и не переносим содержимое — прокручиваем строку вбок */
+  overflow-x: auto;
+  overflow-y: hidden;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+
+.bar-scroll::-webkit-scrollbar {
+  display: none;
+}
+
+.bar .chip {
+  height: 100%;
+  /* Отступ в 1.5rem, равный отступу текста книги в .reading, стоит теперь на самой .bar, а
+     не здесь. Разница не косметическая: отступ на чипе сдвигал только НАЧАЛО строки, а
+     обрезалась она по краю .bar-scroll, то есть на те же 1.5rem правее конца текста — перевод
+     заползал за колонку и лез под кнопку «Aa», хотя .bar-scrollbar показывала правильную
+     границу. Отступ на .bar сужает и коробку обрезки тоже, и оба края сходятся с текстом. */
+  padding: 0;
+  flex: none;
+  overflow: visible;
+}
+
+/* Кнопки в полосе — тоже em, иначе на крупном кегле рядом с 19-пиксельным словом остаются
+   значки от 13-пиксельного набора, и полоса выглядит собранной из двух разных размеров.
+   Множители подобраны от кегля самой полосы так, чтобы при размере текста по умолчанию
+   получились прежние 0.9rem у «произнести» и 0.78rem у «сохранить» — вид по умолчанию не
+   меняется. Общие правила не трогаем: те же кнопки стоят на /words и /review. */
+.bar .chip .speak {
+  font-size: 1.05em;
+}
+
+.bar .chip .save {
+  font-size: 0.91em;
+}
+
+.bar .chip .ru {
+  overflow: visible;
+  text-overflow: clip;
+  max-width: none;
+  /* em, а не rem: та же пропорция к слову, что и в общем .chip (0.95 к 0.85), но теперь
+     она считается от кегля полосы и растёт вместе с ним. Общее правило не трогаем — тот
+     же .chip стоит на /words и /review, где размер текста книги ни при чём. */
+  font-size: 1.11em;
+}
+
+/* полоска-индикатор прокрутки: длинный перевод обрезает .ru без text-overflow (см. выше) и
+   прокручивается вбок вместо переноса, а без этой полоски кнопки «сохранить»/«произнести»,
+   уехавшие за край узкой шапки, выглядели как пропавшие — на десктопе взять их можно было
+   только трекпадом/shift+колесом вслепую. Те же left/right, что у .bar .chip (1.5rem), и
+   тонкая полоска у нижнего края шапки; в портретной раскладке ниже — свои размеры под
+   полноширинную мобильную панель. */
+.bar-scrollbar {
+  position: absolute;
+  left: 1.5rem;
+  right: 1.5rem;
+  bottom: 2px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--rule);
+  pointer-events: none;
+}
+
+.bar-scrollbar-thumb {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-radius: 2px;
+  background: var(--accent);
+  opacity: 0.6;
+}
+
+/* ---------- портретная раскладка перевода ---------- */
+
+/* По ориентации/соотношению сторон и по типу указателя, а не по конкретной ширине экрана,
+   которая устареет с новыми моделями: «вертикальный телефон» ловится ориентацией, а
+   «планшет в альбомной ориентации» — уже нет (у него, как и у широкого окна на компьютере,
+   orientation: landscape), хотя палец на нём ровно так же неудобно попадает в узкую строку
+   перевода, прижатую к колонке текста, как и на телефоне. pointer: coarse — это «основной
+   указатель неточный», то есть палец, а не мышь/трекпад, — ловит именно этот случай, планшет
+   любой ориентации, и не трогает десктоп с сенсорным экраном, у которого основной указатель
+   всё равно мышь. */
+@media (orientation: portrait), (pointer: coarse) {
+  /* right и left вместе — панель растянута на весь экран, а не «по содержимому», как
+     в шапке на десктопе; если сама строка перевода всё равно шире экрана, .bar-scroll
+     выше прокручивает её вбок, полоска не сжимается и не переносится.
+     max-width/margin явно сбрасываем — иначе от десктопного правила (max-width: 36rem;
+     margin: 0 auto) остаётся centered-колонка вместо полной ширины: на узком телефоне это
+     незаметно (36rem всё равно шире экрана), а на планшете и правда обрезает и центрирует
+     панель вместо растяжения на весь экран. */
+  .bar {
+    position: fixed;
+    top: auto;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 10;
+    max-width: none;
+    margin: 0;
+    /* боковые отступы десктопной полосы здесь не нужны: панель на всю ширину экрана, а свои
+       отступы задаёт .bar .chip ниже (слева с запасом под плавающие кнопки расширений) */
+    padding: 0;
+    height: var(--bar-height);
+    background: var(--bar-bg);
+    box-shadow: var(--bar-shadow);
+    /* базовое значение (см. выше) — от desktop-варианта, где .bar прозрачна и пропускает
+       клик к тексту под собой в пустых местах вокруг перевода; здесь у неё свой непрозрачный
+       фон на весь экран, пропускать клики некуда, а pointer-events: none на родителе иначе
+       не даёт пальцем скроллить .bar-scroll — в вебките это ломает именно скролл, не только
+       клики. */
+    pointer-events: auto;
+  }
+
+  /* высоту и тень убираем явно, чтобы от пустой панели не оставалось полоски */
+  .bar.bar-empty {
+    display: block;
+    height: 0;
+    box-shadow: none;
+  }
+
+  /* на десктопе строка перевода по центру шапки; на мобильной полноширинной полосе это
+     ломает прокрутку при переполнении (флекс-центрирование + overflow — известная нестыковка
+     в части браузеров), поэтому здесь — как было исходно, от левого края */
+  .bar-scroll {
+    justify-content: flex-start;
+  }
+
+  .bar .chip {
+    /* левый отступ с запасом: в нижнем левом углу любят висеть плавающие кнопки расширений */
+    padding: 0 1rem 0 3.4rem;
+  }
+
+  /* тоньше и ближе к нижнему краю, чем десктопная (см. выше) — здесь полоса на всю ширину
+     экрана и заметно выше (--bar-height против --header-height), 5px от низа читается лучше */
+  .bar-scrollbar {
+    bottom: 5px;
+    height: 3px;
+  }
+}
+
+/* ---------- мои слова ---------- */
+
+/* Строка сортировки — намеренно не .range-switch/.seg (та плашка-переключатель заведена для
+   /admin, где вариантов бывает четыре-пять и они меняют период, а не порядок в списке, уже
+   лежащем на экране). Здесь выбор из двух и на каждой загрузке страницы, поэтому владелец
+   попросил уже́ и тише: обычная строка текста, где активное слово отличается подчёркиванием
+   и цветом, а не отдельным фоном-таблеткой. */
+/* Кегль и цвет — как у перевода в строке слова (.chip .ru), чтобы строка читалась частью
+   списка под ней, а не подписью к карточкам режимов над ней. Сверху отступ побольше, снизу
+   поменьше: строка относится к списку. */
+/* Сортировка слева, «Актуализировать переводы» справа; на узком экране — друг под другом. */
+.words-tools {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0.5rem 1.5rem;
+  margin-top: 2rem;
+}
+
+.sort-line {
+  margin: 0;
+  color: var(--ink-soft);
+  font-size: 0.95rem;
+}
+
+.words-tools + .words {
+  margin-top: 0.9rem;
+}
+
+.refresh-tr {
+  margin-left: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  text-align: right;
+  color: var(--ink-soft);
+  font-size: 0.95rem;
+}
+
+/* Окна (подтверждение, подписка) рисуются внутри .refresh-tr и унаследовали бы его
+   выравнивание по правому краю. */
+/* Телефон: ссылка — отдельной строкой НАД сортировкой и по центру (владелец, 2026-09-23). */
+@media (max-width: 40rem) {
+  .words-tools {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .refresh-tr {
+    order: -1;
+    margin-left: 0;
+    align-items: center;
+    text-align: center;
+  }
+}
+
+.refresh-tr .paywall-back {
+  text-align: left;
+}
+
+.refresh-tr-error {
+  margin-top: 0.25rem;
+  max-width: 22rem;
+  color: var(--danger);
+  font-size: 0.85rem;
+  line-height: 1.4;
+}
+
+/* Ссылкой, а не .btn: рядом с тихой строкой сортировки кнопка перетягивала бы на себя список. */
+.refresh-tr-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+  cursor: pointer;
+}
+
+
+.sort-opt {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+.sort-opt:hover {
+  color: var(--ink);
+}
+
+/* Активный вариант — не отдельная кнопка, а подчёркнутое слово в той же строке: тот же
+   принцип, что развёл .seg.on от .seg:hover в globals.css выше (см. комментарий там) — курсор
+   default сигналит, что повторный клик по уже выбранному ничего не изменит. Цвет — --accent,
+   он сам переопределён для тёмной темы, так что выделение следует теме без отдельного правила. */
+.sort-opt.on {
+  color: var(--accent);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+  cursor: default;
+}
+
+.words {
+  margin-top: 2rem;
+  border-top: 1px solid var(--rule);
+}
+
+.words li {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.85rem 0.25rem;
+  border-bottom: 1px solid var(--rule);
+}
+
+.words .chip {
+  flex: 1;
+}
+
+/* Звёздочка и крестик стоят вплотную друг к другу: это пара действий над одним словом, и
+   зазор строки (gap у .words li) отделяет их от самого слова, а не их друг от друга. */
+.word-actions {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+/* Крестик здесь без подписи, и по размеру обязан совпасть со звёздочкой рядом. У .save свои
+   кегль и ширина, заведённые под подпись («✓ изучено» в полосе чтения), — рядом со звёздочкой
+   это читалось как иконка помельче в кнопке пошире. */
+.words .save {
+  font-size: 0.9rem;
+  padding: 0.35rem 0.55rem;
+}
+
+.words .due {
+  flex: none;
+  font-size: 0.78rem;
+  color: var(--ink-faint);
+  white-space: nowrap;
+}
+
+/* ---------- способы повторения: хаб в «Моих словах» ---------- */
+
+/* Заходы в тренажёр на месте бывшей вкладки «Повторение» (убрана 2026-09-10).
+ * auto-fit, а не фиксированное число колонок: названия режимов разной длины, и на узком
+ * экране они должны складываться в один столбец сами, без отдельного медиазапроса. Порядок
+ * карточек задаёт TRAINING_MODES (app/lib/training.ts) — бесплатные режимы там идут первыми
+ * и подряд, платные следом. */
+.train-modes {
+  margin-top: 1.5rem;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+  gap: 0.7rem;
+}
+
+/* Один вид и для <a>, и для <button>: закрытый режим — это кнопка (открывает окно подписки),
+ * а открытый — ссылка, и разницы на экране между ними быть не должно. Поэтому здесь сброшены
+ * и рамка с фоном кнопки, и подчёркивание ссылки. position: relative — точка отсчёта для
+ * .train-premium ниже, тем же приёмом, что .account-pay-row у ярлыка скидки. */
+.train-mode {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  padding: 0.85rem 1rem;
+  border: 1px solid var(--rule);
+  border-radius: 10px;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+/* Только там, где указатель действительно умеет наводиться. На тач-экране «наведение»
+   назначается пальцу, который просто лёг на карточку во время прокрутки, и остаётся на ней
+   после того, как палец убрали: экран листаешь — по дороге загорается рамка у карточки,
+   которую никто не выбирал (владелец, 2026-09-18, со скриншота прокрутки «Моих слов»).
+   Тот же довод, по которому полоса перевода в читалке отличает палец от мыши, — см.
+   pointer: coarse в её медиазапросе. */
+@media (hover: hover) {
+  .train-mode:hover {
+    border-color: var(--accent);
+  }
+}
+
+.train-mode-head {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.train-mode-title {
+  font-weight: 600;
+}
+
+.train-mode-count {
+  margin-left: auto;
+  font-size: 0.78rem;
+  color: var(--ink-faint);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Замочек в углу карточки — не «этот режим платный» вообще, а «этот режим закрыт именно
+ * для вас»: вешается по locked (mode.pro && allowed === false в ModeButton), а не по одному
+ * mode.pro — у подписчика на его уже открытых платных режимах замочка нет. Первая версия того
+ * же дня вешала его безусловно, тем же способом, каким раньше держалась акцентная обводка у
+ * бесплатных режимов (см. .train-mode:hover выше — тот же акцент, тот план и был убран);
+ * владелец поправил в тот же день — замочек должен значить именно «заперто», а не «эта
+ * категория платная». allowed === null (ответ /api/account ещё не пришёл) тоже не рисует
+ * замочек, по той же причине, что раньше не рисовала «по подписке»: у подписчика он мигнул бы
+ * на каждой загрузке страницы.
+ *
+ * Стикер на углу, тем же приёмом, что .account-pay-row .discount-badge — половина ярлыка
+ * снаружи угла карточки, половина внутри, обведена цветом бумаги, чтобы читаться отдельным
+ * объектом, а не вырезом в рамке (владелец попросил «как на айфонах» — тот же оттиск
+ * iOS-бейджа уведомления, что уже был на кнопке «Оформить подписку»). position: absolute
+ * снимает ярлык из потока строки заголовка совсем — он больше не делит место со счётчиком.
+ * Текста внутри нет — один замочек, как у самого iOS-бейджа нет подписи рядом с числом. Слово
+ * «Премиум» осталось в aria-label на самом span: LockIcon у себя aria-hidden (см. icons.tsx),
+ * без явного label кружок был бы для читалки экрана пустым. */
+.train-premium {
+  position: absolute;
+  top: 0;
+  right: 0;
+  transform: translate(35%, -45%);
+  box-shadow: 0 0 0 2px var(--paper);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.6rem;
+  height: 1.6rem;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--paper);
+  font-size: 0.85rem;
+}
+
+.train-mode.locked .train-mode-title {
+  color: var(--ink-soft);
+}
+
+.train-mode-hint {
+  font-size: 0.8rem;
+  line-height: 1.45;
+  color: var(--ink-faint);
+}
+
+/* ---------- грамматика ---------- */
+
+/* лента уроков слева, липкое оглавление справа */
+.grammar-layout {
+  max-width: 70rem;
+  margin: 0 auto;
+  padding: 3rem 1.5rem 6rem;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 16rem;
+  gap: 3.5rem;
+  /* start, а не stretch: иначе колонка растянется на всю ленту и sticky не сработает */
+  align-items: start;
+}
+
+.grammar-main {
+  min-width: 0;
+  max-width: 42rem;
+}
+
+.grammar-main h1 {
+  font-family: 'Manrope', ui-sans-serif, system-ui, sans-serif;
+  font-size: 2rem;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+}
+
+.grammar-main .author {
+  margin-top: 0.35rem;
+  color: var(--ink-soft);
+  font-size: 0.95rem;
+}
+
+.lesson-group {
+  margin-top: 3.5rem;
+  scroll-margin-top: 1.5rem;
+}
+
+.lesson-group h2 {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  font-family: 'Manrope', ui-sans-serif, system-ui, sans-serif;
+  font-size: 1.6rem;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.group-no {
+  font-family: 'Inter', ui-sans-serif, system-ui, sans-serif;
+  font-size: 0.7rem;
+  font-weight: 400;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ink-faint);
+}
+
+.group-intro {
+  margin-top: 0.6rem;
+  color: var(--ink-soft);
+  font-size: 0.95rem;
+  line-height: 1.6;
+}
+
+.lesson {
+  margin-top: 2rem;
+  padding-top: 1.75rem;
+  border-top: 1px solid var(--rule);
+  /* якорь урока не должен упираться в самый край окна */
+  scroll-margin-top: 1.5rem;
+}
+
+.lesson-head {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.lesson-no {
+  font-size: 0.7rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ink-faint);
+}
+
+.lesson.done .lesson-no {
+  color: var(--accent);
+}
+
+.lesson .level {
+  flex: none;
+  padding: 0.1rem 0.45rem;
+  border: 1px solid var(--rule);
+  border-radius: 999px;
+  font-size: 0.68rem;
+  letter-spacing: 0.06em;
+  color: var(--ink-faint);
+}
+
+.lesson.done .level {
+  border-color: var(--accent-soft);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.lesson h3 {
+  margin-top: 0.35rem;
+  font-family: 'Manrope', ui-sans-serif, system-ui, sans-serif;
+  font-size: 1.35rem;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.rule-summary {
+  margin-top: 0.45rem;
+  color: var(--ink-soft);
+  font-size: 0.95rem;
+  line-height: 1.5;
+}
+
+.formula {
+  margin-top: 1.1rem;
+  padding: 0.7rem 1rem;
+  border-left: 2px solid var(--accent);
+  border-radius: 0 6px 6px 0;
+  background: color-mix(in srgb, var(--accent) 7%, transparent);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.85rem;
+  line-height: 1.8;
+}
+
+.rule-body {
+  margin-top: 0.9rem;
+  line-height: 1.65;
+}
+
+.examples {
+  margin-top: 1.2rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+}
+
+.examples li {
+  padding-left: 0.9rem;
+  border-left: 1px solid var(--rule);
+}
+
+.examples .line {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+}
+
+.examples .en {
+  font-family: ui-serif, Georgia, "Times New Roman", serif;
+  font-size: 1.05rem;
+  line-height: 1.45;
+}
+
+.examples .speak {
+  /* .line выравнивает по базовой линии, а у кнопки с одной иконкой её нет — центрируем сами */
+  align-self: center;
+  padding: 0.15rem 0.35rem;
+  font-size: 0.8rem;
+  opacity: 0.45;
+}
+
+.examples li:hover .speak,
+.examples .speak:focus-visible {
+  opacity: 1;
+}
+
+.examples .ru {
+  display: block;
+  margin-top: 0.15rem;
+  color: var(--ink-soft);
+  font-size: 0.9rem;
+}
+
+.pitfall {
+  margin-top: 1.2rem;
+  padding: 0.75rem 0.9rem;
+  border-radius: 8px;
+  background: var(--accent-soft);
+  font-size: 0.9rem;
+  line-height: 1.6;
+}
+
+.pitfall b {
+  display: block;
+  margin-bottom: 0.15rem;
+  color: var(--accent);
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.rule-foot {
+  margin-top: 1.3rem;
+}
+
+/* ---------- боковая колонка уроков ---------- */
+
+.grammar-side {
+  position: sticky;
+  /* var(--nav-height) — .nav теперь position:fixed и в потоке места не занимает (см. выше),
+     без этого слагаемого колонка прилипала бы к самому верху экрана и пряталась под шапкой. */
+  top: calc(var(--nav-height) + 1.5rem);
+  max-height: calc(100vh - var(--nav-height) - 3rem);
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+
+.side-progress {
+  margin-top: 0.6rem;
+  color: var(--ink-faint);
+  font-size: 0.75rem;
+}
+
+.side-topics {
+  margin-top: 1rem;
+}
+
+.side-topic-name,
+.side-lesson {
+  display: flex;
+  align-items: baseline;
+  gap: 0.45rem;
+  border-radius: 6px;
+  color: var(--ink-soft);
+  text-decoration: none;
+  line-height: 1.35;
+}
+
+.side-topic-name {
+  padding: 0.35rem 0.5rem;
+  font-size: 0.85rem;
+}
+
+.side-topic-name:hover,
+.side-lesson:hover {
+  background: color-mix(in srgb, var(--accent) 8%, transparent);
+}
+
+.side-topic.open .side-topic-name {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.side-topic-name .n {
+  flex: none;
+  width: 1.1rem;
+  font-size: 0.75rem;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-faint);
+}
+
+.side-topic-name .t,
+.side-lesson .t {
+  flex: 1;
+}
+
+.side-topic-name .c {
+  flex: none;
+  font-size: 0.7rem;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-faint);
+}
+
+.side-lessons {
+  margin: 0.1rem 0 0.7rem 0.95rem;
+  padding-left: 0.35rem;
+  border-left: 1px solid var(--rule);
+}
+
+.side-lesson {
+  padding: 0.28rem 0.5rem;
+  font-size: 0.82rem;
+}
+
+/* «магнит»: подсвечен урок, который сейчас перед глазами */
+.side-lesson.active {
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.side-lesson .n {
+  flex: none;
+  min-width: 1.3rem;
+  font-size: 0.72rem;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-faint);
+}
+
+.side-lesson.active .n {
+  color: var(--accent);
+}
+
+.side-lesson .tick {
+  display: inline-flex;
+  flex: none;
+  font-size: 0.8rem;
+  color: var(--accent);
+}
+
+@media (max-width: 900px) {
+  .grammar-layout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+    padding-top: 0;
+  }
+
+  /* на узком экране колонка ложится сверху лентой разделов, список уроков в ней не помещается.
+     top: var(--nav-height) тут только запасное значение до первого кадра — дальше GrammarBook.tsx
+     держит его равным текущему нижнему краю шапки (nav.getBoundingClientRect().bottom) через
+     прямую запись в style.top, а не через CSS-переменную: запись в documentElement на каждый
+     кадр скролла заставляла браузer пересчитывать стили всего документа и шапка ехала рывками. */
+  .grammar-side {
+    order: -1;
+    top: var(--nav-height);
+    z-index: 5;
+    max-height: none;
+    margin: 0 -1.5rem;
+    padding: 0.5rem 1.5rem;
+    overflow-x: auto;
+    overflow-y: hidden;
+    background: color-mix(in srgb, var(--paper) 90%, transparent);
+    backdrop-filter: blur(8px);
+    border-bottom: 1px solid var(--rule);
+  }
+
+  .grammar-side .side-progress,
+  .side-lessons {
+    display: none;
+  }
+
+  .side-topics {
+    /* margin-top у базового правила отделял ленту от «Изучено X из Y» — тот скрыт выше по
+       медиа-запросу, и тот же отступ сверху без парного снизу сдвигал пилюли ниже центра
+       полосы: сверху набегало 0.5rem (свой) + 0.5rem (padding контейнера), снизу — только
+       0.5rem. Обнуляем, чтобы отступ был только от .grammar-side и одинаковый с двух сторон. */
+    display: flex;
+    gap: 0.4rem;
+    margin-top: 0;
+  }
+
+  .side-topic-name {
+    /* базовая версия правила выравнивает .t по baseline с номером темы (.n) — тот скрыт ниже,
+       и с одним текстовым узлом baseline не то же самое, что вертикальный центр: текст уезжал
+       к краю пилюли. */
+    align-items: center;
+    padding: 0.3rem 0.7rem;
+    border: 1px solid var(--rule);
+    border-radius: 999px;
+    white-space: nowrap;
+  }
+
+  .side-topic.open .side-topic-name {
+    border-color: var(--accent-soft);
+    background: var(--accent-soft);
+    color: var(--accent);
+  }
+
+  .side-topic-name .n,
+  .side-topic-name .c {
+    display: none;
+  }
+
+  .grammar-main {
+    padding-top: 2rem;
+  }
+
+  .lesson,
+  .lesson-group {
+    scroll-margin-top: 5.5rem;
+  }
+}
+
+
+/* ---------- повторение (FSRS-тренажёр) ---------- */
+
+.review-page {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+.review-card {
+  position: relative;
+  width: 100%;
+  margin-top: 3rem;
+  padding: 3.5rem 1.5rem;
+  border: 1px solid var(--rule);
+  border-radius: 10px;
+  cursor: pointer;
+}
+
+/* Звёздочка «в Мнемонику» — угол карточки, а не строка слова (перенесено 2026-09-18, просьба
+   владельца). Только «Карточки» рисуют её (см. Trainer.tsx), но класс сидит на .review-card
+   вообще, а не на .review-card.static — второе используется под другими режимами, где своя
+   кнопка сбоку уже есть в их собственной вёрстке. */
+.card-star {
+  position: absolute;
+  top: 1rem;
+  right: 1rem;
+}
+
+/* Кнопка «в списке / убрать» — вплотную слева от звёздочки (звёздочка ≈ 2.25rem шириной,
+   плюс зазор 6px, как у пары кнопок в «Моих словах»). Размер как у звёздочки. */
+.card-remove {
+  position: absolute;
+  top: 1rem;
+  right: calc(1rem + 2.25rem + 6px);
+  font-size: 0.9rem;
+  padding: 0.35rem 0.55rem;
+}
+
+/* Сетка из трёх колонок, а не flex с justify-content: center. Во flex по центру вставала пара
+ * «слово + кнопка» целиком, то есть само слово оказывалось левее центра ровно на половину
+ * кнопки с зазором, — и перевод под ним, центрованный по карточке, с ним не совпадал. Видно это
+ * было только на длинном слове и только рядом с переводом (замечено на «loathed» в проде).
+ * Здесь слово занимает среднюю колонку, кнопка — правую, а левая пустая и служит ей зеркалом:
+ * колонки 1fr равны, поэтому середина колонки — середина карточки при любой длине слова. */
+.review-word-row {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: baseline;
+}
+
+.review-word-row .review-word {
+  grid-column: 2;
+}
+
+.review-word-row .speak {
+  grid-column: 3;
+  justify-self: start;
+  margin-left: 0.75rem;
+}
+
+.review-word {
+  font-family: ui-serif, Georgia, "Times New Roman", serif;
+  font-size: 2.2rem;
+  font-weight: 600;
+  color: var(--accent);
+}
+
+.review-hint {
+  margin-top: 1.25rem;
+  color: var(--ink-faint);
+  font-size: 0.85rem;
+}
+
+.review-answer {
+  margin-top: 1.25rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.review-answer .ru {
+  font-size: 1.1rem;
+  color: var(--ink);
+}
+
+.review-answer .pos {
+  color: var(--ink-faint);
+  font-size: 0.78rem;
+  font-style: italic;
+}
+
+/* Форма ввода по клику не переворачивается — курсор-рука на ней врал бы. */
+.review-card.static {
+  cursor: default;
+}
+
+/* Предложение с пропуском. Шрифт — книжная антиква, как и в самом тексте (.reading): это
+ * фраза из книги, а не подпись интерфейса. Влево, а не по центру: фраза в две строки,
+ * выключенная по центру, читается заметно хуже. */
+.cloze {
+  font-family: ui-serif, Georgia, "Times New Roman", serif;
+  font-size: 1.25rem;
+  line-height: 1.8;
+  /* По центру, как и всё остальное в карточке. Здесь стояло text-align: left — из соображения,
+     что длинную фразу с рваным правым краем читать легче; но предложение сюда пишет модель, и
+     оно короткое, в одну строку, так что на экране это выглядело просто как незацентрованный
+     текст среди центрованных подсказки, ответа и кнопки. */
+  text-align: center;
+}
+
+/* Пропуск постоянной ширины: подогнать его под длину слова значило бы подсказать ответ. */
+.cloze-gap {
+  display: inline-block;
+  width: 5rem;
+  border-bottom: 2px solid var(--accent);
+}
+
+.cloze-word {
+  color: var(--accent);
+}
+
+/* Перевод слова — единственная подсказка для ввода: до 2026-09-10 пропуск открывался
+ * кликом (узнавание), теперь слово нужно написать, и перевод даёт то же знание, что раньше
+ * давал переворот карточки, только до попытки, а не после. С 2026-09-11 это перевод слова
+ * именно в предложении, составленном ИИ, а не список из словаря. */
+.cloze-hint {
+  margin-top: 0.75rem;
+  font-size: 0.85rem;
+  color: var(--ink-soft);
+}
+
+.cloze-hint b {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.type-form {
+  margin-top: 1.75rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+}
+
+.type-input {
+  flex: 1 1 11rem;
+  max-width: 18rem;
+  padding: 0.6rem 0.8rem;
+  border: 1px solid var(--rule);
+  border-radius: 8px;
+  background: none;
+  color: var(--ink);
+  font-family: ui-serif, Georgia, "Times New Roman", serif;
+  font-size: 1.1rem;
+}
+
+.type-input:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+
+.cloze-controls {
+  display: inline-flex;
+  gap: 0.6rem;
+}
+
+.cloze-controls .btn {
+  display: inline-grid;
+  place-items: center;
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  padding: 0;
+}
+
+.cloze-controls .ghost {
+  color: var(--ink);
+}
+
+.cloze-controls .icon-chevron {
+  width: 1.125rem;
+  height: 1.125rem;
+  margin: 0;
+}
+
+.type-result {
+  margin-top: 1.5rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.7rem;
+}
+
+.type-verdict {
+  font-size: 0.85rem;
+}
+
+/* «Неправильно» в «на слух» стоит само по себе, вне .type-result с его gap. */
+.type-form + .type-verdict {
+  margin-top: 0.75rem;
+}
+
+/* Тряска поля на неверной первой попытке. Короткая и малой амплитуды: это отказ принять ответ,
+   а не авария. Смещение в px, а не в процентах, — поле резиновое, и процент дёргал бы его тем
+   сильнее, чем шире экран. */
+@keyframes type-shake {
+  0%, 100% { transform: translateX(0); }
+  15%, 55% { transform: translateX(-5px); }
+  35%, 75% { transform: translateX(5px); }
+  90% { transform: translateX(-2px); }
+}
+
+.type-form.shake {
+  animation: type-shake 0.32s ease-in-out;
+}
+
+/* Анимации может не быть по настройке системы — тогда об ошибке говорит только подпись, и она
+   обязана остаться. Поэтому подпись и не привязана к анимации. */
+@media (prefers-reduced-motion: reduce) {
+  .type-form.shake {
+    animation: none;
+  }
+}
+
+.type-verdict.right {
+  color: var(--right);
+}
+
+/* «Пропуск в предложении» (2026-09-30, просьба владельца): цвет ответа — во всех местах сразу.
+   Верно — зелёные «Верно», слово в предложении и слово под ним; неверно — всё то же красным. */
+.cloze-word.right,
+.review-word.right {
+  color: var(--right);
+}
+
+.cloze-word.wrong,
+.review-word.wrong {
+  color: var(--danger);
+}
+
+.type-verdict.wrong {
+  color: var(--danger);
+}
+
+.type-given {
+  font-size: 0.8rem;
+  color: var(--ink-faint);
+}
+
+/* Своё написание рядом с верным — «на слух». Цвет и есть ответ, поэтому оба состояния держат
+   вес шрифта чуть выше окружающего текста: бледный --ink-faint вокруг и без того на грани
+   заметности, а на нём тонкий зелёный или красный текст читался бы как тот же бледный. */
+.type-given .right {
+  color: var(--right);
+  font-weight: 600;
+}
+
+.type-given .wrong {
+  color: var(--danger);
+  font-weight: 600;
+}
+
+/* ---------- выбор перевода ---------- */
+
+.quiz-pos {
+  margin-top: 0.4rem;
+  color: var(--ink-faint);
+  font-size: 0.78rem;
+  font-style: italic;
+}
+
+/* Один столбец на любом экране: варианты сравнивают между собой, а в две колонки взгляд ходит
+ * по кругу вместо того, чтобы идти сверху вниз. */
+.quiz-options {
+  margin-top: 1.75rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  text-align: left;
+}
+
+.quiz-option {
+  display: flex;
+  align-items: baseline;
+  gap: 0.75rem;
+  padding: 0.7rem 0.9rem;
+  border: 1px solid var(--rule);
+  border-radius: 8px;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+}
+
+.quiz-option:hover:not(:disabled) {
+  border-color: var(--accent);
+}
+
+/* Номер варианта — он же клавиша 1–4. Моноширинный, чтобы столбик цифр стоял ровно. */
+.quiz-num {
+  flex: none;
+  min-width: 1.1rem;
+  color: var(--ink-faint);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.8rem;
+}
+
+.quiz-ru {
+  flex: 1 1 auto;
+}
+
+/* После ответа варианты гаснут, но остаются читаемыми: разобраться, с чем спутал, — весь смысл
+ * этого момента, а выцветший до серого текст для этого не годится. */
+.quiz-option:disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+
+.quiz-option.right,
+.quiz-option.wrong {
+  opacity: 1;
+}
+
+/* Верный вариант — зелёный, ошибочно выбранный — красный, оба едва заметной заливкой: подписи
+   «Верно» под вопросом больше нет (убрана 2026-09-16), и цвет остался единственным ответом.
+   Поэтому он же и рамка: заливки в 12% на светлой бумаге хватает глазу, но не хватило бы тому,
+   кто различает цвета хуже. */
+.quiz-option.right {
+  border-color: var(--right);
+  background: color-mix(in oklab, var(--right) 14%, transparent);
+}
+
+.quiz-option.wrong {
+  border-color: var(--danger);
+  background: color-mix(in oklab, var(--danger) 12%, transparent);
+}
+
+/* ---------- подсказка «как запомнить» (режим «Мнемоника») ---------- */
+
+/* Высота карточки «Мнемоники» — по содержимому, как у «Карточек». С 2026-09-18 по 2026-09-22
+ * она была зафиксирована (min-height 31rem, 36rem на узких экранах) под самую длинную подсказку,
+ * какую пропускает parseMnemonic, — 240 символов, — чтобы кнопка под карточкой не сдвигалась,
+ * когда текст появляется. Настоящие подсказки выходят вдвое короче, и на телефоне под ними
+ * оставалась пустая половина карточки. Владелец попросил подстраивать высоту под текст и
+ * согласился на то, что при открытии карточка вырастает. Не возвращать фиксированную высоту без
+ * его просьбы. */
+
+/* Готовая подсказка — текст, а не карточка: рамка вокруг двух строк рядом с уже обведённой
+ * карточкой слова читается как второй равный по важности блок, а это примечание к первому.
+ * По горизонтали центрируется сама (margin: auto) — она внутри карточки, где всё остальное
+ * стоит по центру, а её собственный текст всё равно выключен влево: две строки по центру
+ * читаются как стихотворение. */
+.mnemonic {
+  margin: 1.75rem auto 0;
+  max-width: 30rem;
+  line-height: 1.7;
+  color: var(--ink-soft);
+  text-align: left;
+}
+
+.mnemonic-text {
+  margin: 0;
+}
+
+/* «Созвучия нет» — ответ, а не подсказка: тише и курсивом, чтобы не читаться как образ. */
+.mnemonic-text.none {
+  color: var(--ink-faint);
+  font-style: italic;
+}
+
+/* Пока усиленная модель думает, прежняя подсказка остаётся на месте, но видно, что она под
+ * вопросом, — не прятать её: человек как раз на неё и смотрит, решая, дождаться ли ответа. */
+.mnemonic-text.pending {
+  opacity: 0.55;
+}
+
+/* Строка «Как запомнить» + значок обновления справа от неё, по центру строки. */
+.mnemonic-head {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin-bottom: 0.3rem;
+}
+
+.mnemonic-label {
+  display: block;
+  color: var(--ink-faint);
+  font-size: 0.78rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+/* Значок «другая подсказка»: две стрелки в кружке, без рамки и подложки (владелец,
+ * 2026-09-22) — примечание к подсказке, а не шаг режима. Кегль — чуть крупнее надписи, чтобы
+ * значок читался, а поле нажатия шире самого значка — по пальцу, не по пикселю. Пока модель
+ * отвечает, значок крутится: это и есть «жду», отдельной надписи не нужно. */
+.mnemonic-refresh {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.25rem;
+  margin: -0.25rem 0;
+  border: 0;
+  background: none;
+  color: var(--ink-faint);
+  font-size: 0.95rem;
+  line-height: 0;
+  cursor: pointer;
+}
+
+.mnemonic-refresh:hover:not(:disabled) {
+  color: var(--accent);
+}
+
+.mnemonic-refresh:disabled {
+  color: var(--accent);
+  cursor: default;
+}
+
+.mnemonic-refresh:disabled .icon {
+  animation: mnemonic-spin 1s linear infinite;
+}
+
+.mnemonic-refresh:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+  border-radius: 50%;
+}
+
+@keyframes mnemonic-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mnemonic-refresh:disabled .icon {
+    animation: none;
+  }
+}
+
+/* Лайк и дизлайк под подсказкой (2026-09-22) — тихие, как значок обновления: оценка — примечание,
+ * а не шаг режима. Выбранный закрашен (как звезда, fill через CSS) и окрашен: лайк — --right,
+ * дизлайк — --danger, та же пара, что у ответа в «Выборе перевода». */
+.mnemonic-votes {
+  display: flex;
+  gap: 0.25rem;
+  margin-top: 0.4rem;
+}
+
+.mnemonic-vote {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.3rem;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--ink-faint);
+  font-size: 1rem;
+  line-height: 0;
+  cursor: pointer;
+}
+
+.mnemonic-vote:hover:not(:disabled) {
+  color: var(--ink-soft);
+}
+
+.mnemonic-vote.on {
+  color: var(--right);
+}
+
+.mnemonic-vote.down.on {
+  color: var(--danger);
+}
+
+.mnemonic-vote.on .icon {
+  fill: currentColor;
+  fill-opacity: 0.25;
+}
+
+.mnemonic-vote:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+/* Черновик перегенерации у владельца: под прежней подсказкой, отделён чертой, с двумя кнопками. */
+.mnemonic-draft {
+  margin-top: 0.9rem;
+  padding-top: 0.8rem;
+  border-top: 1px dashed var(--rule);
+}
+
+.mnemonic-draft-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.6rem;
+}
+
+/* Ошибки под подсказкой — мелко, цветом «опасного». */
+.mnemonic-note {
+  margin: 0.5rem 0 0;
+  color: var(--ink-faint);
+  font-size: 0.85rem;
+  line-height: 1.5;
+}
+
+.mnemonic-note.error {
+  color: var(--danger);
+}
+
+/* ---------- рассказ ---------- */
+
+/* Влево, а не по центру, как остальное на .review-page: это связный текст в несколько строк,
+ * и выключка по центру превращает его в стихотворение. */
+.story-page {
+  align-items: stretch;
+  text-align: left;
+}
+
+.story-page h1 {
+  text-align: center;
+}
+
+/* Книжная антиква и размер как у главы: это чтение, и выглядеть оно должно как чтение, а не
+ * как подпись интерфейса. */
+.story-text {
+  margin-top: 2rem;
+  font-family: ui-serif, Georgia, "Times New Roman", serif;
+  font-size: 1.15rem;
+  line-height: 1.85;
+}
+
+.story-text p + p {
+  margin-top: 1rem;
+}
+
+/* Слово из списка. Кнопка, а не span: по нему нажимают, и клавиатуре оно тоже должно даваться.
+ * Подчёркивание, а не заливка — заливка десяти слов в абзаце рябит и мешает читать ровно тот
+ * связный текст, ради которого режим и сделан. */
+.story-word {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: var(--accent);
+  border-bottom: 1px solid color-mix(in oklab, var(--accent) 45%, transparent);
+  cursor: pointer;
+}
+
+.story-word:hover {
+  border-bottom-color: var(--accent);
+}
+
+/* Слово с открытым переводом. Нажатие по нему же перевод закрывает, и пометка — единственное,
+ * что об этом говорит: без неё повторное нажатие выглядит как промах, а не как переключатель. */
+.story-word.on {
+  border-bottom-color: var(--accent);
+  background: color-mix(in oklab, var(--accent) 12%, transparent);
+}
+
+/* Перевод нажатого слова — строкой под рассказом, не всплывающим окном у самого слова:
+ * всплывающее закрывало бы соседние предложения, то есть тот самый контекст. */
+.story-picked {
+  margin-top: 1.25rem;
+  padding: 0.75rem 1rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.5rem 0.75rem;
+  border: 1px solid var(--rule);
+  border-radius: 10px;
+}
+
+.story-picked .en {
+  font-family: ui-serif, Georgia, "Times New Roman", serif;
+  font-size: 1.15rem;
+  font-weight: 600;
+  color: var(--accent);
+}
+
+.story-picked .pos {
+  color: var(--ink-faint);
+  font-size: 0.78rem;
+  font-style: italic;
+}
+
+.story-picked .ru {
+  flex: 1 1 8rem;
+}
+
+.story-actions {
+  margin-top: 1.75rem;
+  display: flex;
+  justify-content: center;
+}
+
+/* «Новый рассказ» рядом с уже прочитанным — действие второго ряда: главное здесь сам текст. */
+.story-again {
+  border-color: var(--rule);
+  color: var(--ink-soft);
+}
+
+.story-translation {
+  margin-top: 1.25rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--rule);
+  line-height: 1.8;
+  color: var(--ink-soft);
+}
+
+.story-translation p + p {
+  margin-top: 1rem;
+}
+
+.story-error {
+  margin-top: 1.25rem;
+  color: var(--danger);
+  text-align: center;
+}
+
+/* ---------- сопоставление ---------- */
+
+/* Две колонки одинаковой ширины на любом экране: смысл упражнения — видеть обе сразу, поэтому на
+ * телефоне они не складываются в одну, а сужаются, и подписи переносятся на вторую строку.
+ * text-align: left — .review-page выравнивает по центру, а столбик слов по центру читается рвано. */
+/* Строки двух колонок связаны в одну сетку: пара «слово — перевод» стоит в общей строке, и
+   высота строки берётся по высокой из двух ячеек. Иначе колонки жили каждая своей высотой —
+   на телефоне перевод переносится на две-три строки, левая колонка остаётся из коротких
+   ячеек, и к низу списки расходятся на несколько сантиметров (замечено в проде).
+   Число дорожек приходит из разметки: subgrid работает только по явно заданным строкам. */
+.match-board {
+  width: 100%;
+  margin-top: 1.5rem;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-rows: repeat(var(--match-rows, 10), auto);
+  gap: 0.5rem 0.75rem;
+  text-align: left;
+}
+
+.match-col {
+  display: grid;
+  grid-template-rows: subgrid;
+  grid-row: 1 / -1;
+}
+
+/* Ячейка растягивается на всю строку — без этого <li> занимает её целиком, а кнопка внутри
+   остаётся по высоте своего текста, и выравнивание видно только по пустому месту вокруг. */
+.match-col li {
+  display: flex;
+}
+
+/* min-height 2.75rem — это 44px: сюда попадают пальцем, а не курсором. */
+.match-item {
+  width: 100%;
+  height: 100%;
+  min-height: 2.75rem;
+  padding: 0.55rem 0.8rem;
+  border: 1px solid var(--rule);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.95rem;
+  line-height: 1.3;
+  text-align: left;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+  transition: border-color 120ms ease, background-color 120ms ease, opacity 200ms ease;
+}
+
+/* Английское слово — текст книги, поэтому та же антиква, что в чипе перевода (.chip .en). */
+.match-item.en {
+  font-family: ui-serif, Georgia, "Times New Roman", serif;
+  font-weight: 600;
+}
+
+.match-item:hover:not(:disabled) {
+  border-color: var(--accent);
+}
+
+.match-item[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+/* Второй селектор обязателен: неверная пара всегда под курсором (её только что нажали), а
+ * `:hover:not(:disabled)` специфичнее простого `.match-item.wrong` — без него рамка ошибки
+ * перекрашивалась бы обратно в акцент ровно тогда, когда её должно быть видно. Та же ловушка,
+ * что была у `.seg` (см. CLAUDE.md). */
+.match-item.wrong,
+.match-item.wrong:hover:not(:disabled) {
+  border-color: var(--danger);
+  animation: match-shake 480ms ease;
+}
+
+/* Сошедшаяся пара гаснет, но остаётся на месте: если бы кнопки исчезали, столбик
+ * перестраивался бы под пальцем посреди следующего нажатия. */
+.match-item:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+
+@keyframes match-shake {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  20%,
+  60% {
+    transform: translateX(-4px);
+  }
+  40%,
+  80% {
+    transform: translateX(4px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .match-item.wrong,
+  .match-item.wrong:hover:not(:disabled) {
+    animation: none;
+  }
+}
+
+/* Строка под доской всегда занимает место: иначе «Не пара» и «Верно: …» при появлении сдвигали
+ * бы вниз ссылку «Закончить». line-height обязан совпадать с min-height: с унаследованной высотой
+ * строки текст выше 1.4em, и ссылка всё равно съезжала на 2px — это было видно на снимке. */
+.match-status {
+  min-height: 1.4em;
+  margin-top: 1rem;
+  font-size: 0.85rem;
+  line-height: 1.4;
+  color: var(--ink-soft);
+}
+
+.match-start {
+  margin-top: 1.5rem;
+}
+
+.match-trouble {
+  margin-top: 1.5rem;
+}
+
+.match-trouble ul {
+  margin-top: 0.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+.match-trouble .en {
+  font-family: ui-serif, Georgia, "Times New Roman", serif;
+  font-weight: 600;
+  color: var(--accent);
+}
+
+.match-actions {
+  margin-top: 1.75rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 1.25rem;
+}
+
+.review-actions {
+  width: 100%;
+  margin-top: 2rem;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.6rem;
+}
+
+.grade {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  padding: 0.7rem 0.5rem;
+  border-radius: 8px;
+  border: 1px solid var(--rule);
+  background: none;
+  color: var(--ink);
+  cursor: pointer;
+  font-size: 0.85rem;
+}
+
+.grade:hover {
+  border-color: var(--accent);
+}
+
+.grade-interval {
+  font-size: 0.72rem;
+  color: var(--ink-faint);
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 640px) {
+  .review-actions {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 640px) {
+  :root {
+    --reading-size: 1.12rem;
+  }
+  .bar .chip {
+    padding-left: 0.9rem;
+  }
+  /* на телефоне — тот же ряд с прокруткой вбок (см. .nav), только плотнее */
+  .nav {
+    gap: 1.1rem;
+  }
+}
+
+/* ---------- публичные страницы: обзор (/about) и вход (/login) ---------- */
+
+/* ОБЗОР ПЕРЕНЕСЁН С ГОТОВОГО МАКЕТА И ЖИВЁТ В ЕГО СОБСТВЕННОЙ ПАЛИТРЕ.
+ *
+ * Исходник — дизайн-макет на системе Coda (у владельца локально, вне репозитория:
+ * ~/Desktop/desigh-parser/generated-sites/asyl-promova/coda/index.html). Второй макет
+ * поверх того же продукта: сменил прежнюю систему Promova (чёрный стол на всю страницу,
+ * жёлтый маркер). Токены ниже перенесены дословно: кремовая бумага под первым экраном
+ * и подвалом, белая бумага под остальным, янтарно-оранжевый акцент, карточки с жёсткой
+ * печатной тенью.
+ *
+ * ЭТО НЕ ПАЛИТРА ЧИТАЛКИ, И ТАК ЗАДУМАНО — причина та же, что была у Promova: внутри
+ * книги цвета обязаны вести себя как бумага, тихо и не отвлекая от текста, а витрине
+ * нужно за две секунды показать незнакомому человеку, что здесь вообще есть. Обзор
+ * не слушает ни data-theme, ни prefers-color-scheme: у всех одинаково.
+ *
+ * Всё заперто внутри обёртки `.promo`. Наружу ничего не течёт, внутрь --paper/--ink
+ * приложения не попадают: любое правило здесь начинается с `.promo`. Единственное
+ * исключение — @font-face и `html:has(.promo)` ниже, им положено быть глобальными.
+ *
+ * `.promo` сам по себе БЕЗ max-width — в отличие от Promova, где вся страница была
+ * одним центрированным чёрным столом. У Coda три полосы разного цвета (кремовая,
+ * белая, снова кремовая), каждая на всю ширину окна, и внутри каждой уже сидит
+ * `.page` — центрированный контейнер в 1200px. Так снята сама причина, по которой
+ * Promova нуждалась в html/body-хаке под чёрный фон по краям: полосам просто нечему
+ * заканчиваться раньше окна.
+ *
+ * ТРИ ШРИФТА, ВСЕ ТРИ ЛЕЖАТ В РЕПОЗИТОРИИ (`public/fonts`), НИ ОДИН НЕ ТЯНЕТСЯ С GOOGLE.
+ * Сам макет подключает их ссылкой на fonts.googleapis.com — здесь они скачаны и положены
+ * рядом, теми же подмножествами (кириллица, latin, latin-ext), что и Manrope от прежнего
+ * макета. Причина не в приватности: `<link>` и next/font одинаково делают Google
+ * зависимостью страницы, а сборка и так обязана достучаться до download.wikdict.com —
+ * второй внешний хост ей не нужен. Браузер качает только те подмножества, чьи буквы
+ * реально встретились, так что русскому читателю приезжает кириллица и всё.
+ *
+ * - Manrope 800 — заголовки. В макете там Calibre-R (недоступна и небесплатна);
+ *   Manrope уже лежала в репозитории от Promova и ближе всего к ней по рисунку.
+ * - Inter — весь остальной текст, дословно из макета.
+ * - Source Serif 4 (300) — ровно одна цитата на всю страницу. В макете там
+ *   Tiempos-Headline, тоже недоступная; Source Serif 4 — её подстановка из самого макета,
+ *   не моя выдумка.
+ *
+ * Размеры шрифта переведены в rem (макет в px): страница обязана слушаться настройки
+ * «размер текста» в браузере. Отступы, радиусы и толщины остались в px, как в макете.
+ *
+ * С 2026-09-03 Manrope и Inter — не только шрифты обзора: `body` и заголовки интерфейса
+ * приложения (.toc h1 — родовой заголовок «узкой страницы»: библиотека, дашборд, мои слова,
+ * повторение; .grammar-main h1, .lesson-group h2, .lesson h3, .dash-section h2, .chart-card
+ * figcaption h2/h3, .auth-contacts h2, вордмарк .public-brand) тоже используют их вместо
+ * системных — эти @font-face ради этого и объявлены глобальными, а не только ради .promo.
+ * Английский текст самой книги — .reading, .chip .en, .analysis-sentence, .examples .en,
+ * .review-word, а также название книги везде, где оно отображается (.library .name,
+ * .toc .name, заглушки обложек, и специально — .toc .book-head h1, единственное место, где
+ * .toc h1 показывает не подпись экрана, а название книги) — намеренно остались на системном
+ * serif (Georgia): это не заголовок интерфейса, а содержимое книги, менять было не нужно.
+ * Source Serif 4 по-прежнему используется только внутри `.promo`. */
+
+/* Manrope 200–800 — заголовки. */
+@font-face {
+  font-family: 'Manrope';
+  font-style: normal;
+  font-weight: 200 800;
+  font-display: swap;
+  src: url('/fonts/manrope-cyrillic.woff2') format('woff2');
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+
+@font-face {
+  font-family: 'Manrope';
+  font-style: normal;
+  font-weight: 200 800;
+  font-display: swap;
+  src: url('/fonts/manrope-latin-ext.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF,
+    U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB,
+    U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+  font-family: 'Manrope';
+  font-style: normal;
+  font-weight: 200 800;
+  font-display: swap;
+  src: url('/fonts/manrope-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC,
+    U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215,
+    U+FEFF, U+FFFD;
+}
+
+/* Inter 400–700 — весь текст обзора, кроме заголовков и одной цитаты. */
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url('/fonts/inter-cyrillic.woff2') format('woff2');
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url('/fonts/inter-latin-ext.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF,
+    U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB,
+    U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url('/fonts/inter-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC,
+    U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215,
+    U+FEFF, U+FFFD;
+}
+
+/* Source Serif 4 (300) — ровно одна цитата в разделе «Задача». */
+@font-face {
+  font-family: 'Source Serif 4';
+  font-style: normal;
+  font-weight: 300;
+  font-display: swap;
+  src: url('/fonts/source-serif-4-cyrillic.woff2') format('woff2');
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+
+@font-face {
+  font-family: 'Source Serif 4';
+  font-style: normal;
+  font-weight: 300;
+  font-display: swap;
+  src: url('/fonts/source-serif-4-latin-ext.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF,
+    U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB,
+    U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+  font-family: 'Source Serif 4';
+  font-style: normal;
+  font-weight: 300;
+  font-display: swap;
+  src: url('/fonts/source-serif-4-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC,
+    U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215,
+    U+FEFF, U+FFFD;
+}
+
+html:has(.promo),
+body:has(.promo) {
+  color-scheme: light;
+  background: #ffffff;
+}
+
+.promo {
+  /* Цвета — дословно из макета (Coda) */
+  --color-ink-black: #212121;
+  --color-pure-white: #ffffff;
+  --color-carbon: #000000;
+  --color-cream-paper: #fff6ec;
+  --color-ash-border: #e0e0e0;
+  --color-graphite: #666666;
+  --color-smoke: #8e8e8e;
+  --color-ember-orange: #ee5a29;
+  --color-cool-white: #dbeefa;
+
+  /* Отступы */
+  --spacing-8: 8px;
+  --spacing-12: 12px;
+  --spacing-16: 16px;
+  --spacing-20: 20px;
+  --spacing-24: 24px;
+  --spacing-32: 32px;
+  --spacing-40: 40px;
+  --spacing-48: 48px;
+  --spacing-60: 60px;
+  --spacing-72: 72px;
+  --spacing-96: 96px;
+
+  /* Раскладка */
+  --page-max-width: 1200px;
+  --card-padding: 24px;
+
+  /* Радиусы */
+  --radius-buttons: 8px;
+  --radius-buttons-lg: 12px;
+  --radius-cards: 8px;
+  --radius-images: 8px;
+
+  /* Тени — «жёсткая печатная» и мягкая, обе дословно из макета */
+  --shadow-subtle: rgb(33 33 33) 0 0 0 1.5px inset;
+  --shadow-subtle-2: rgb(224 224 224) 0 0 0 1.5px inset;
+  --shadow-hard: rgb(0 0 0) 8px 8px 0 0;
+  --shadow-lg: rgba(0, 0, 0, 0.06) 0 12px 24px -5px, rgba(0, 0, 0, 0.06) 0 5px 10px -6px;
+
+  min-height: 100dvh;
+  background: var(--color-pure-white);
+  color: var(--color-ink-black);
+  font-family: 'Inter', ui-sans-serif, system-ui, sans-serif;
+  font-size: 1rem;
+  font-weight: 400;
+  line-height: 1.5;
+}
+
+.promo :where(p) {
+  margin: 0;
+}
+
+.promo a {
+  color: inherit;
+  text-decoration: none;
+}
+
+/* Центрированный контейнер контента внутри полноширинной цветной полосы. */
+.promo .page {
+  max-width: var(--page-max-width);
+  margin: 0 auto;
+  padding: 0 var(--spacing-24);
+}
+
+.promo h1,
+.promo h2,
+.promo h3 {
+  margin: 0;
+  font-family: 'Manrope', ui-sans-serif, system-ui, sans-serif;
+  font-weight: 800;
+}
+
+.promo h1 {
+  font-size: clamp(2.5rem, 6vw, 4.5rem);
+  line-height: 1.1;
+  letter-spacing: -0.045em;
+}
+
+.promo h2 {
+  font-size: clamp(2rem, 4.5vw, 3.25rem);
+  line-height: 1.1;
+  letter-spacing: -0.035em;
+}
+
+.promo h3 {
+  font-size: clamp(1.5rem, 3vw, 2.375rem);
+  line-height: 1.1;
+  letter-spacing: -0.025em;
+}
+
+.promo .eyebrow {
+  margin-bottom: var(--spacing-12);
+  color: var(--color-ember-orange);
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+
+.promo .ember {
+  color: var(--color-ember-orange);
+}
+
+.promo .sub {
+  max-width: 62ch;
+  color: var(--color-graphite);
+  font-size: 1.125rem;
+  line-height: 1.43;
+}
+
+/* Единственная цитата на странице. */
+.promo .serif-note {
+  max-width: 26ch;
+  font-family: 'Source Serif 4', ui-serif, Georgia, 'Times New Roman', serif;
+  font-weight: 300;
+  font-size: clamp(1.5rem, 3vw, 2.375rem);
+  line-height: 1.37;
+  letter-spacing: -0.01em;
+}
+
+/* ---------- шапка: белая, тонкая линейка снизу ---------- */
+
+.promo-nav {
+  border-bottom: 1px solid var(--color-ash-border);
+  background: var(--color-pure-white);
+}
+
+.promo-nav .page {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-32);
+  height: 68px;
+}
+
+.promo-nav .mark {
+  flex-shrink: 0;
+  font-family: 'Manrope', ui-sans-serif, system-ui, sans-serif;
+  font-size: 1.25rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.promo-nav .links {
+  flex-shrink: 0;
+  display: flex;
+  gap: var(--spacing-24);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.promo-nav .links a {
+  color: var(--color-graphite);
+  white-space: nowrap;
+}
+
+.promo-nav .links a:hover {
+  color: var(--color-ink-black);
+}
+
+.promo-nav .spacer {
+  flex: 1;
+}
+
+/* Подпись кнопки в шапке не переносится никогда: кнопка в три строки выше 68px шапки и
+   вылезает из неё вниз — ровно так это и выглядело на ноутбуке. Что делать, когда всё не
+   влезает, решают медиазапросы 70rem и 56rem ниже, а не сжатие. */
+.promo-nav .btn {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+/* ---------- кнопки ---------- */
+
+/* Полностью перекрывают приложенческий `.btn` — у `.promo .btn` специфичность выше, так
+   что порядок правил в файле не важен, но перекрыть надо КАЖДОЕ свойство, которое там
+   объявлено. `border: 0` тут не косметика: у приложенческой кнопки
+   `border: 1px solid var(--accent)`, и стоит его не погасить, как вокруг чёрной и белой
+   кнопок витрины появляется глиняная рамка читалки. В макете рамки у кнопок нет вовсе —
+   её роль играет внутренняя тень (`--shadow-subtle` / `--shadow-subtle-2`). */
+.promo .btn {
+  display: inline-block;
+  padding: var(--spacing-12) var(--spacing-20);
+  border: 0;
+  border-radius: var(--radius-buttons);
+  background: none;
+  color: var(--color-ink-black);
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.promo .btn:hover:not(:disabled) {
+  filter: none;
+}
+
+.promo .btn.ghost {
+  padding: var(--spacing-12) 0;
+  color: var(--color-graphite);
+}
+
+.promo .btn.ghost:hover:not(:disabled) {
+  color: var(--color-ink-black);
+}
+
+.promo .btn.out {
+  background: var(--color-pure-white);
+  box-shadow: var(--shadow-subtle-2);
+}
+
+.promo .btn.out:hover:not(:disabled) {
+  box-shadow: var(--shadow-subtle);
+}
+
+.promo .btn.light {
+  background: var(--color-pure-white);
+  box-shadow: var(--shadow-subtle-2);
+}
+
+.promo .btn.yellow,
+.promo .btn.fill {
+  background: var(--color-carbon);
+  box-shadow: var(--shadow-subtle);
+  color: var(--color-pure-white);
+}
+
+.promo .btn.lg {
+  padding: var(--spacing-16) var(--spacing-24);
+  border-radius: var(--radius-buttons-lg);
+  font-size: 1rem;
+}
+
+/* ---------- первый экран: кремовая полоса, макет свисает через границу ---------- */
+
+.promo-hero {
+  background: var(--color-cream-paper);
+}
+
+.promo-hero .page {
+  padding-top: var(--spacing-96);
+}
+
+.promo-hero h1 {
+  max-width: 15ch;
+  margin-bottom: var(--spacing-24);
+}
+
+.promo-hero .sub {
+  margin-bottom: var(--spacing-32);
+}
+
+.promo-hero .acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-12);
+}
+
+/* Ролика на первом экране больше нет — убран по просьбе владельца. Вместе с ним ушли
+   свес крышки за кремовую полосу и компенсирующий отступ у «#why»: держать правила,
+   которым нечего оформлять, значит оставить следующему читателю ложный след. */
+
+/* ---------- разделы ---------- */
+
+.promo section {
+  padding: var(--spacing-96) 0;
+}
+
+/* Кремовая полоса под цитатой — второй раз тот же приём, что у первого экрана. */
+.promo-band {
+  background: var(--color-cream-paper);
+}
+
+/* Верхний отступ «Что внутри» даёт нижний padding раздела «Как это работает». */
+.promo #inside {
+  padding-top: 0;
+}
+
+
+.promo .sec-head {
+  max-width: 560px;
+  margin-bottom: var(--spacing-48);
+}
+
+.promo .sec-head.wide {
+  max-width: 760px;
+}
+
+/* ---------- карточки с жёсткой печатной тенью — фирменный приём макета ---------- */
+
+.promo .hardgrid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--spacing-40);
+}
+
+.promo .hard {
+  padding: var(--card-padding);
+  border: 1px solid var(--color-ink-black);
+  border-radius: var(--radius-cards);
+  background: var(--color-pure-white);
+  box-shadow: var(--shadow-hard);
+}
+
+.promo .hard .t {
+  margin-bottom: var(--spacing-8);
+  font-weight: 700;
+  font-size: 1.375rem;
+  line-height: 1.38;
+  letter-spacing: -0.01em;
+}
+
+.promo .hard p {
+  color: var(--color-graphite);
+  font-size: 0.875rem;
+  line-height: 1.55;
+}
+
+/* ---------- тарифы: те же карточки, но два ряда с разным числом колонок ---------- */
+
+/* Ряд с ценами — две карточки, ряд «как оформить / как оказывается / как вернуть» — три
+   (это базовый .hardgrid). Обе модификации записаны двумя классами, поэтому в узких
+   медиазапросах ниже их приходится переопределять явно: медиазапрос специфичности не
+   добавляет, и одноклассовое правило оттуда само по себе их не перебьёт. */
+.promo .hardgrid.two {
+  grid-template-columns: 1fr 1fr;
+}
+
+.promo .hardgrid.buy {
+  margin-top: var(--spacing-40);
+}
+
+.promo .hard .price {
+  margin-bottom: var(--spacing-12);
+  color: var(--color-ember-orange);
+  font-family: 'Manrope', ui-sans-serif, system-ui, sans-serif;
+  font-weight: 800;
+  font-size: clamp(1.75rem, 3.5vw, 2.5rem);
+  line-height: 1;
+  letter-spacing: -0.03em;
+}
+
+.promo .hard .price small {
+  color: var(--color-graphite);
+  font-weight: 600;
+  font-size: 0.875rem;
+  letter-spacing: 0;
+}
+
+/* Зачёркнутая обычная цена рядом с акционной. Класс тот же, что у скидочного окна внутри
+   приложения (.pw-was, см. блок скидки выше) — и он сюда достаёт, потому что печать `.promo`
+   односторонняя: наружу ничего не течёт, а правила приложения внутрь применяются. Свои цвета
+   .pw-was задаёт хардкодом, без токенов, поэтому в палитре витрины он выглядит так же. Здесь
+   остаётся только кегль: цена на витрине втрое крупнее, чем в окне, и «было» в её размере
+   перевешивало бы то, что стало. */
+.promo .hard .price .pw-was {
+  font-size: 0.55em;
+  font-weight: 700;
+}
+
+/* Название акции и дата под ценой — строка янтарного, не красного: на витрине это радостная
+   новость, а не дедлайн, и красный здесь был бы предупреждением о чём-то. Обратного отсчёта
+   тут намеренно нет — секунды тикают в окне внутри приложения, где человек уже решает
+   платить; страннику на витрине важна дата, до которой он успевает. */
+.promo .promo-note {
+  margin: calc(-1 * var(--spacing-8)) 0 var(--spacing-12);
+  color: var(--color-ember-orange);
+  font-family: 'Manrope', ui-sans-serif, system-ui, sans-serif;
+  font-weight: 700;
+  font-size: 0.9375rem;
+}
+
+/* Нумерованный список внутри карточки — это пошаговый порядок оплаты и возврата, номера
+   у шагов несут смысл, поэтому маркер остаётся видимым. */
+.promo .hard ol {
+  margin: 0;
+  padding-left: 1.25em;
+  color: var(--color-graphite);
+  font-size: 0.875rem;
+  line-height: 1.55;
+  list-style: decimal;
+}
+
+.promo .hard ol li + li {
+  margin-top: var(--spacing-8);
+}
+
+.promo .hard ol b {
+  color: var(--color-ink-black);
+}
+
+.promo .fineprint {
+  margin-top: var(--spacing-40);
+  max-width: 80ch;
+  color: var(--color-graphite);
+  font-size: 0.8125rem;
+  line-height: 1.6;
+}
+
+/* ---------- шаги ---------- */
+
+.promo .steps {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--spacing-40);
+}
+
+.promo .steps .n {
+  margin-bottom: var(--spacing-12);
+  color: var(--color-ember-orange);
+  font-family: 'Manrope', ui-sans-serif, system-ui, sans-serif;
+  font-weight: 800;
+  font-size: clamp(2rem, 4.5vw, 3.25rem);
+  line-height: 1;
+  letter-spacing: -0.035em;
+}
+
+.promo .steps .t {
+  margin-bottom: var(--spacing-8);
+  font-weight: 700;
+  font-size: 1.375rem;
+}
+
+.promo .steps p {
+  color: var(--color-graphite);
+  font-size: 0.875rem;
+  line-height: 1.55;
+}
+
+/* ---------- «что внутри»: ролик слева, текст справа, по очереди ---------- */
+
+.promo .feature {
+  display: grid;
+  grid-template-columns: 1fr 1.15fr;
+  gap: var(--spacing-72);
+  align-items: center;
+  margin-bottom: var(--spacing-96);
+}
+
+.promo .feature:last-child {
+  margin-bottom: 0;
+}
+
+/* Шахматный порядок начинается с ролика: первая карточка — ролик слева, текст справа.
+   Ширины колонок зеркалятся вместе с порядком: колонка под ролик шире (1.15fr), под
+   текст уже (1fr), и когда ролик переезжает налево, широкой становится левая. Без этого
+   ролик встаёт в колонку, рассчитанную под текст, и на перевёрнутых рядах он уже, чем
+   абзац рядом. */
+.promo .feature:nth-of-type(odd) {
+  grid-template-columns: 1.15fr 1fr;
+}
+
+.promo .feature:nth-of-type(odd) .ftext {
+  order: 2;
+}
+
+.promo .feature h3 {
+  margin-bottom: var(--spacing-16);
+}
+
+.promo .feature p {
+  color: var(--color-graphite);
+  font-size: 1rem;
+  line-height: 1.5;
+}
+
+.promo .feature p + p {
+  margin-top: var(--spacing-12);
+}
+
+.promo .feature b {
+  color: var(--color-ink-black);
+  font-weight: 700;
+}
+
+/* Телефон: тот же разворот, но колонка под вертикальный ролик уже. Растянуть 9:16
+   на всю ширину ряда, как раньше у Promova, здесь незачем — в макете Coda у каждой
+   карточки своя колонка фиксированной ширины. */
+.promo .feature.vertical {
+  grid-template-columns: 1fr 340px;
+}
+
+/* Та же зеркалка, что и у обычной карточки: узкая колонка идёт за роликом, а не за
+   правым краем. Селектор длиннее общего `.feature.vertical` намеренно — специфичность,
+   а не порядок, решает, какое из двух правил применится. */
+.promo .feature.vertical:nth-of-type(odd) {
+  grid-template-columns: 340px 1fr;
+}
+
+.promo .feature.vertical .clip.portrait {
+  max-width: none;
+}
+
+/* ---------- ролики (app/components/Clip.tsx) ---------- */
+
+/* Рамка нарисована ВНУТРИ figure самого Clip, а не обёрткой вокруг него: Clip при
+   src === null не рендерит в проде ничего, и обёртка осталась бы пустой белой
+   коробкой с рамкой и без содержимого посреди раздела. */
+.clip {
+  margin: 0;
+}
+
+/* ---------- рамка устройства вокруг ролика ----------
+   Записи с компьютера показаны в окне приложения macOS в светлой теме — не ноутбук на
+   столе, а окно поверх рабочего стола: точки светофора в шапке, без крышки и без
+   площадки (площадку убрали по просьбе владельца 2026-09-03 вторым заходом — сперва
+   вернули только точки, потом решили, что «ноутбук» здесь лишний и рамка должна читаться
+   как окно приложения, а не устройство). Телефон — по-прежнему корпус, без этого он не
+   читался бы как что-то физическое. Адресной строки в шапке нет — только точки, без
+   текста ссылки: тот же вывод, что уже был сделан 2026-09-03 про подпись под роликом,
+   распространяется и на неё. Корпус целиком декоративный (aria-hidden на его частях),
+   содержание для читалки с экрана несёт aria-label самого video — см. Clip.tsx. */
+
+.promo .device .screen {
+  position: relative;
+  box-shadow: var(--shadow-lg);
+}
+
+/* Окно приложения: серая шапка (macOS light mode, не токен палитры витрины — цвет
+   имитирует настоящий системный хром, а не оформление сайта), скруглено по всем углам
+   как одно окно, а не крышка ноутбука. `overflow: hidden` — то, что подрезает видео под
+   скругление снизу вместо отдельного радиуса на самом видео (тот дал бы щель светлого
+   фона в уголках). Шапка и точки — оба явно серые (не цветной светофор): рядом со
+   светлым видео цветные точки и почти белая шапка тянули на себя внимание сильнее, чем
+   само содержимое ролика — так выглядит неактивное окно macOS, и это же читается спокойнее. */
+.promo .device.mac .screen {
+  padding-top: 24px;
+  background: #dcdce0;
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+/* Тонкая грань между шапкой и содержимым — на настоящем окне она есть, без неё точки
+   висят прямо над текстом видео без опоры. */
+.promo .device.mac .screen::after {
+  content: '';
+  position: absolute;
+  top: 24px;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: #c8c8cd;
+}
+
+/* Три точки в левом верхнем углу шапки — серые, не светофор. */
+.promo .device.mac .dots {
+  position: absolute;
+  top: 8px;
+  left: 14px;
+  z-index: 1;
+  display: flex;
+  gap: 8px;
+}
+
+.promo .device.mac .dots i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #b2b2b8;
+}
+
+.promo .device.mac video {
+  border-radius: 0;
+}
+
+/* Телефон: остаётся корпусом (в отличие от макбука выше) — тёмная рамка, углы круглее
+   заметно сильнее, чем были у ноутбука, это и читается как айфон, а не просто
+   скруглённый прямоугольник. Без «острова» камеры в верхней грани — убрали по просьбе
+   владельца 2026-09-03, боковых кнопок достаточно, чтобы читалось как телефон. */
+.promo .device.phone {
+  position: relative;
+}
+
+.promo .device.phone .screen {
+  padding: 14px 10px;
+  background: var(--color-ink-black);
+  border-radius: 44px;
+}
+
+/* Боковые кнопки — качелька громкости слева, кнопка питания справа: без них корпус
+   читался бы просто как скруглённый прямоугольник, а не как айфон. */
+.promo .device.phone::before,
+.promo .device.phone::after {
+  content: '';
+  position: absolute;
+  width: 3px;
+  border-radius: 2px;
+  background: #cecfd2;
+}
+
+.promo .device.phone::before {
+  left: -3px;
+  top: 20%;
+  height: 14%;
+}
+
+.promo .device.phone::after {
+  right: -3px;
+  top: 26%;
+  height: 10%;
+}
+
+.clip video {
+  display: block;
+  width: 100%;
+}
+
+.promo .clip video {
+  background: var(--color-cool-white);
+  border-radius: 3px;
+}
+
+.promo .device.phone video {
+  border-radius: 32px;
+}
+
+/* Вертикальную запись нельзя растягивать на всю колонку. */
+.clip.portrait {
+  max-width: 300px;
+  margin-inline: auto;
+}
+
+/* Пустой слот виден только в разработке — в проде Clip не рендерит ничего (Clip.tsx). */
+.clip-slot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  text-align: center;
+}
+
+.promo .clip-slot {
+  background: var(--color-cool-white);
+  color: var(--color-smoke);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+/* ---------- доступ ---------- */
+
+.promo-access {
+  background: var(--color-cream-paper);
+}
+
+/* Две строки, а не одна: заголовок занимает верхнюю целиком, а карточка контакта стоит
+   в нижней — напротив абзаца с кнопками — и центрируется по ней (`align-self: center`).
+   Центрировать её по всей колонке нельзя: с одним контактом (Instagram убран) она
+   повисала в пустоте, не совпадая ни с одним краем текста. Именованные области нужны
+   потому, что автоматическая раскладка увела бы `.access-body` в правый столбец. */
+.promo .access {
+  display: grid;
+  grid-template-columns: 1fr 400px;
+  grid-template-areas:
+    'head .'
+    'body contacts';
+  column-gap: var(--spacing-72);
+  row-gap: var(--spacing-24);
+}
+
+.promo .access-head {
+  grid-area: head;
+}
+
+.promo .access-body {
+  grid-area: body;
+}
+
+.promo .access .contact-list {
+  grid-area: contacts;
+  align-self: center;
+}
+
+/* Верхний отступ абзаца отдан `row-gap` сетки — иначе он попал бы внутрь нижнего ряда
+   и сдвинул бы его расчётный центр, по которому выравнивается карточка. */
+.promo .access .sub {
+  margin: 0 0 var(--spacing-32);
+}
+
+/* Кнопки «Написать за доступом» / «У меня уже есть аккаунт»: без этого правила между
+   ними нет вообще ничего — `.btn` это `inline-block`, а чистый перенос строки в JSX
+   между двумя элементами схлопывается в ноль, а не в пробел, так что кнопки стояли
+   впритык. */
+.promo .acts {
+  display: flex;
+  gap: var(--spacing-12);
+}
+
+/* Контакты — общий компонент с формой входа (Contacts.tsx). На витрине его строки
+   превращаются в карточки-ссылки: это последний экран и главное действие на нём. */
+.promo .contact-list {
+  display: grid;
+  gap: var(--spacing-12);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* `font-size` и `min-width` ниже — тоже перекрытие приложенческого списка контактов,
+   а не украшение: там строка набрана 0.95rem, а у метки стоит `min-width: 5.5rem` под
+   узкую колонку формы входа. На витрине от этого хэндл мельчает, а метка распирает
+   карточку. */
+.promo .contact-list li {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--spacing-16) var(--spacing-20);
+  border-radius: var(--radius-cards);
+  background: var(--color-pure-white);
+  box-shadow: var(--shadow-subtle-2);
+  font-size: 1rem;
+}
+
+.promo .contact-list li:hover {
+  box-shadow: var(--shadow-subtle);
+}
+
+.promo .contact-list .k {
+  min-width: 0;
+  color: var(--color-graphite);
+  font-size: 0.875rem;
+}
+
+.promo .contact-list a {
+  color: var(--color-ink-black);
+  font-weight: 600;
+  word-break: normal;
+}
+
+/* Кликается вся карточка, а не только хэндл: цель размером в строку — это промах
+   пальцем на телефоне. Ссылка при этом остаётся одна, читалке с экрана не прибавилось. */
+.promo .contact-list a::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+
+/* ---------- подвал: снова кремовая полоса ---------- */
+
+.promo-foot {
+  background: var(--color-cream-paper);
+}
+
+.promo-foot .page {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-8) var(--spacing-32);
+  justify-content: space-between;
+  padding: var(--spacing-48) var(--spacing-24);
+  color: var(--color-graphite);
+  font-size: 0.875rem;
+}
+
+/* Отдельной строкой, а не «слева от чего-нибудь»: без `flex-basis: 100%` перенос
+   зависел бы от того, влезли ли рядом ссылки на документы, то есть от длины их текста. */
+.promo-foot .credit {
+  flex: 1 0 100%;
+}
+
+/* Реквизиты — тоже своей строкой и по той же причине: рядом с ними в подвале стоят
+   четыре ссылки на документы, и делить с ними строку значит зависеть от длины ФИО. */
+.promo-foot .req {
+  flex: 1 0 100%;
+}
+
+.promo-foot a {
+  text-decoration: underline;
+}
+
+/* Ссылки на юридические документы. В строку с разделителями — их четыре, и отдельным
+   столбцом они бы разломали и без того широкий подвал на пять колонок. */
+.promo-foot .docs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.9rem;
+}
+
+/* ---------- блог ---------- */
+
+/* Блог живёт в палитре витрины (обёртка `.promo`), а не читалки, по той же причине, что и
+   обзор: цвета приложения сделаны, чтобы не мешать тексту книги, а здесь текст сам и есть
+   содержание страницы, которую человек видит первой, придя из поиска.
+
+   Колонка уже, чем у витрины: 1200px — это ширина для карточек в три ряда, а для сплошной
+   прозы строка такой длины нечитаема. 46rem даёт около 75 знаков в строке при основном
+   размере. Таблица из-под этого ограничения выходит своим `.blog-table`.
+
+   Это про страницу СТАТЬИ. Список статей (`.blog-index`) — не проза, а витрина карточек, и
+   живёт на полной ширине `.page`; узкую колонку там держит только `.blog-head`. */
+
+.promo .blog-article .page {
+  max-width: 46rem;
+}
+
+.promo .blog-index .page,
+.promo .blog-article .page {
+  padding-top: var(--spacing-48);
+  padding-bottom: var(--spacing-96);
+}
+
+/* Заголовок и врезка списка остаются прозой: строка в 1200px нечитаема одинаково и в
+   статье, и над карточками. */
+.promo .blog-head {
+  max-width: 46rem;
+}
+
+.promo .crumbs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: var(--spacing-24);
+  color: var(--color-smoke);
+  font-size: 0.875rem;
+}
+
+.promo .crumbs a {
+  color: var(--color-graphite);
+  text-decoration: underline;
+}
+
+.promo .crumbs a:hover {
+  color: var(--color-ink-black);
+}
+
+/* Заголовок статьи меньше, чем h1 витрины: там это вывеска на первом экране, здесь —
+   начало текста, который надо читать дальше. */
+.promo .blog-article h1,
+.promo .blog-index h1 {
+  font-size: clamp(2rem, 4.5vw, 3rem);
+}
+
+.promo .blog-meta {
+  margin-top: var(--spacing-12);
+  color: var(--color-smoke);
+  font-size: 0.875rem;
+}
+
+.promo .blog-lead {
+  margin-top: var(--spacing-24);
+  font-size: 1.25rem;
+  line-height: 1.5;
+}
+
+/* ---------- текст статьи ---------- */
+
+/* Отбивка от врезки стоит на самом тексте, а не на его первом абзаце: между врезкой и
+   текстом раньше было оглавление, и без него они склеивались в один блок. */
+.promo .blog-body {
+  margin-top: var(--spacing-40);
+  font-size: 1.0625rem;
+  line-height: 1.65;
+}
+
+.promo .blog-body p {
+  margin-bottom: var(--spacing-20);
+}
+
+.promo .blog-body h2 {
+  margin: var(--spacing-48) 0 var(--spacing-16);
+  font-size: clamp(1.5rem, 3vw, 2rem);
+  /* Заголовки — цели якорей: на них ссылаются извне и из соседних статей, и без запаса
+     заголовок прилипает к верхнему краю окна. */
+  scroll-margin-top: var(--spacing-24);
+}
+
+/* Маркеры списков приходится возвращать вручную: preflight Tailwind снимает у списков и
+   маркер, и отступы — тот же случай, что с списками внутри `.auth`. */
+.promo .blog-body ul {
+  margin: 0 0 var(--spacing-20);
+  padding-left: 1.4rem;
+  list-style: disc;
+}
+
+.promo .blog-body li {
+  margin-bottom: var(--spacing-12);
+}
+
+.promo .blog-body b {
+  font-weight: 700;
+}
+
+.promo .blog-body a {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.promo .blog-body a:hover {
+  color: var(--color-ember-orange);
+}
+
+/* Единственная цитата из книги — сюда просится тот же засечный шрифт, которым на витрине
+   набрана врезка: это чужой текст, а не наша речь. */
+.promo .blog-quote {
+  margin: var(--spacing-32) 0;
+  padding: var(--spacing-20) var(--spacing-24);
+  border-left: 3px solid var(--color-ember-orange);
+  background: var(--color-cream-paper);
+  font-family: 'Source Serif 4', ui-serif, Georgia, 'Times New Roman', serif;
+  font-size: 1.125rem;
+  line-height: 1.5;
+}
+
+.promo .blog-quote cite {
+  display: block;
+  margin-top: var(--spacing-12);
+  color: var(--color-graphite);
+  font-family: 'Inter', ui-sans-serif, system-ui, sans-serif;
+  font-size: 0.8125rem;
+  font-style: normal;
+}
+
+/* ---------- таблица ---------- */
+
+/* Таблица с замером по книгам: два с половиной десятка строк, и она в блоге одна. Шире
+   колонки текста не растягивается, а на узком экране прокручивается внутри себя —
+   горизонтальная прокрутка самой страницы недопустима, поэтому ограничитель стоит на
+   обёртке, а не на таблице. */
+.promo .blog-table {
+  margin: var(--spacing-32) 0;
+  overflow-x: auto;
+  border: 1px solid var(--color-ash-border);
+  border-radius: var(--radius-cards);
+}
+
+.promo .blog-table table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.promo .blog-table th,
+.promo .blog-table td {
+  padding: 0.6rem 0.75rem;
+  border-bottom: 1px solid var(--color-ash-border);
+  text-align: right;
+  white-space: nowrap;
+}
+
+/* Шапка остаётся видна при прокрутке длинного списка: без неё к двадцатой строке уже не
+   помнишь, в какой колонке что. */
+.promo .blog-table thead th {
+  position: sticky;
+  top: 0;
+  background: var(--color-cream-paper);
+  font-weight: 700;
+}
+
+/* Первая колонка — названия книг, а не числа: заголовок над ней выравнивается по левому
+   краю, как и сами ячейки. */
+.promo .blog-table thead th:first-child {
+  text-align: left;
+}
+
+.promo .blog-table tbody th {
+  text-align: left;
+  font-weight: 600;
+}
+
+/* Автор — второй строкой в той же ячейке: отдельной колонкой он забирает ширину у чисел,
+   ради которых таблица и существует. */
+.promo .blog-table tbody th .a {
+  display: block;
+  color: var(--color-smoke);
+  font-weight: 400;
+  font-size: 0.8125rem;
+}
+
+/* Колонка, ради которой таблицу и открыли. */
+.promo .blog-table td.key {
+  font-weight: 700;
+  color: var(--color-ember-orange);
+}
+
+.promo .blog-table tbody tr:last-child th,
+.promo .blog-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+/* ---------- концовка статьи ---------- */
+
+.promo .blog-cta {
+  margin: var(--spacing-60) 0;
+  padding: var(--spacing-32);
+  border: 1px solid var(--color-ink-black);
+  border-radius: var(--radius-cards);
+  background: var(--color-cream-paper);
+  box-shadow: var(--shadow-hard);
+}
+
+.promo .blog-cta h2 {
+  margin-bottom: var(--spacing-12);
+  font-size: clamp(1.5rem, 3vw, 2rem);
+}
+
+.promo .blog-cta p {
+  margin-bottom: var(--spacing-24);
+  color: var(--color-graphite);
+}
+
+.promo .blog-next h2 {
+  margin-bottom: var(--spacing-20);
+  font-size: 1.375rem;
+}
+
+.promo .blog-next-list {
+  display: grid;
+  gap: var(--spacing-20);
+}
+
+.promo .blog-next-list a {
+  display: block;
+  padding: var(--spacing-20);
+  border: 1px solid var(--color-ash-border);
+  border-radius: var(--radius-cards);
+}
+
+.promo .blog-next-list a:hover {
+  border-color: var(--color-ink-black);
+}
+
+.promo .blog-next-list .t {
+  display: block;
+  margin-bottom: var(--spacing-8);
+  font-weight: 700;
+  font-size: 1.0625rem;
+}
+
+.promo .blog-next-list .d {
+  display: block;
+  color: var(--color-graphite);
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+
+/* ---------- карточка статьи: и на витрине, и в списке статей ---------- */
+
+/* Колонка, а не блок: «Читать · N мин» прижато к низу карточки через `margin-top: auto`.
+   Карточки в ряду сетки и так одной высоты, а строка призыва, плавающая на разной высоте
+   из-за длины врезки, — единственное, что этот ряд разваливает. */
+.promo .hard.post {
+  display: flex;
+  flex-direction: column;
+  color: inherit;
+  transition: transform 120ms ease, box-shadow 120ms ease;
+}
+
+/* Карточка «вдавливается» в собственную тень: сдвиг и тень меняются на одно и то же
+   число, поэтому общий габарит карточки с тенью не меняется и соседи в ряду не дрожат. */
+.promo .hard.post:hover {
+  transform: translate(3px, 3px);
+  box-shadow: rgb(0 0 0) 5px 5px 0 0;
+}
+
+.promo .hard.post:hover .t {
+  color: var(--color-ember-orange);
+}
+
+/* Заголовок статьи — заголовочным шрифтом витрины, а не текстовым: на карточке он и есть
+   дисплейный текст. Объявлен явно, а не унаследован от `.promo h1, h2, h3`: тег у этой
+   карточки разный (h2 в списке статей, h3 на витрине, где выше уже стоит h2 раздела), и
+   внешний вид не должен зависеть от того, какой именно. Размер и насыщенность приходят
+   из `.hard .t` — там они у всех карточек общие. */
+.promo .hard.post .t {
+  font-family: 'Manrope', ui-sans-serif, system-ui, sans-serif;
+  letter-spacing: -0.02em;
+}
+
+/* Дата — над заголовком и мелкой: в выдаче свежесть статьи видна, и на карточке она
+   должна быть видна тоже, но читают всё-таки заголовок. */
+.promo .hard.post .when {
+  display: block;
+  margin-bottom: var(--spacing-8);
+  color: var(--color-smoke);
+  font-size: 0.8125rem;
+}
+
+.promo .hard.post .more {
+  display: block;
+  margin-top: auto;
+  padding-top: var(--spacing-16);
+  color: var(--color-ember-orange);
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+
+/* Список статей: та же сетка карточек, что на витрине, только с отбивкой от врезки. */
+.promo .blog-index .hardgrid {
+  margin-top: var(--spacing-48);
+}
+
+/* ---------- узкие экраны ---------- */
+
+/* Шапка витрины на средних ширинах. До 2026-09-10 между полной шапкой и телефонной (40rem)
+ * не было ни одного шага: на ширинах от ~1070 до 640px пять разделов и две кнопки сжимались,
+ * подписи переносились, «Написать за доступом» вставала в три строки и вылезала из шапки
+ * вниз, а «Открыть продукт» уезжала за правый край.
+ *
+ * Пороги взяты из замера в Chrome, а не на глаз. При пяти разделах (до появления «Блога»)
+ * было так: марка 91, разделы 427, «Написать за доступом» 198, «Открыть продукт» 162,
+ * промежуток 32, поля 48 — всей шапке 1054px, без «Написать…» 824.
+ *
+ * 2026-09-22, шестой пункт «Блог». Перемерено на живой странице в headless Chrome с
+ * загруженными шрифтами (getBoundingClientRect, не на глаз): марка 91, шесть разделов 483
+ * (сами подписи 362 плюс пять промежутков по 24), «Написать за доступом» 198, «Открыть
+ * продукт» 162. Между элементами шапки 32px, поля 24+24. Итого полной шапке нужно
+ * 91+483+198+162 + 4×32 + 48 = 1110px, без «Написать…» (на один элемент и один промежуток
+ * меньше) — 880px. Сверху полоса прокрутки 15–17px и обычный запас ~50px на запасной
+ * системный шрифт: 1177 и 947. Отсюда 74rem (1184px) и 60rem (960px).
+ *
+ * Добавили седьмой раздел или удлинили подпись — перемерить: на границе всё вернётся.
+ *
+ * Порядок ухода: сначала «Написать за доступом», потом разделы. Кнопка повторена прямо под
+ * заголовком первого экрана, а разделов больше нигде нет — в том числе «Цены», которую
+ * ищет модерация Robokassa. Обратно ничего не возвращается: скрытое на широком экране не
+ * появляется на более узком, хотя марка с обеими кнопками и влезли бы до ~615px. */
+@media (max-width: 74rem) {
+  .promo-nav .btn.out {
+    display: none;
+  }
+}
+
+/* Тот же порог, что у сеток ниже, но блок отдельный: там раскладка карточек, здесь — что
+   из шапки вообще показывать. Ссылки скрыты только на экране, из разметки они не исчезают,
+   так что для обхода поисковиком «Блог» доступен с любой страницы витрины. Вторая дорога —
+   подвал, который на узких экранах никуда не девается. */
+@media (max-width: 60rem) {
+  .promo-nav .links {
+    display: none;
+  }
+}
+
+/* Макет свёрстан под фиксированные 1440px (в нём буквально <meta viewport width=1440>),
+   про телефон в нём нет ничего — та же оговорка, что была у Promova. Ниже — только
+   раскладка: ни один цвет, шрифт или радиус тут не меняется. */
+@media (max-width: 60rem) {
+  .promo .hardgrid,
+  .promo .hardgrid.two,
+  .promo .hardgrid.buy,
+  .promo .steps {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  /* В одну колонку — три ряда подряд; области переопределяются целиком, иначе пустая
+     ячейка `.` из широкого макета осталась бы дырой в столбце. */
+  .promo .access {
+    grid-template-columns: 1fr;
+    grid-template-areas: 'head' 'body' 'contacts';
+    row-gap: var(--spacing-24);
+  }
+
+  /* Контакты отделены от текста заметнее, чем абзац от заголовка: в столбце это уже
+     не «правая колонка», а следующий блок. */
+  .promo .access .contact-list {
+    margin-top: var(--spacing-16);
+  }
+
+  /* Все четыре селектора перечислены полностью: правила с :nth-of-type выше специфичнее
+     простого `.promo .feature`, а медиазапрос специфичность не повышает — без них
+     перевёрнутые ряды остались бы двухколоночными на узком экране. */
+  .promo .feature,
+  .promo .feature.vertical,
+  .promo .feature:nth-of-type(odd),
+  .promo .feature.vertical:nth-of-type(odd) {
+    grid-template-columns: 1fr;
+    gap: var(--spacing-24);
+    margin-bottom: var(--spacing-60);
+  }
+
+  /* В одну колонку текст идёт первым у всех карточек. */
+  .promo .feature:nth-of-type(odd) .ftext {
+    order: 0;
+  }
+
+  /* `.portrait` в селекторе обязателен, и это не дублирование: правило
+     `.promo .feature.vertical .clip.portrait { max-width: none }` выше специфичнее
+     (пять классов против четырёх), а медиазапрос специфичность не поднимает — без
+     второго селектора потолок здесь просто не применяется, и вертикальный ролик
+     720×1468 растягивается на всю ширину колонки, то есть на две высоты экрана. */
+  .promo .feature.vertical .clip,
+  .promo .feature.vertical .clip.portrait {
+    max-width: 300px;
+    margin-inline: auto;
+  }
+}
+
+@media (max-width: 40rem) {
+  /* Таблица на телефоне ужимается до ширины экрана, а не прокручивается вбок. Замерено на
+     живой странице: при обычных 0.75rem по бокам и названием в одну строку ей нужно 336px,
+     и на 320–366px она вылезала за рамку. Сузить дешевле, чем объяснять читателю, что
+     таблицу надо тянуть: перенос по строкам разрешён всем ячейкам (числа не рвутся — в них
+     неразрывный пробел, см. num() в blog/nums.ts), поля по бокам ужаты, название ограничено
+     8rem. После этого минимум таблицы 257px — влезает и на 320px, и на самом узком, что
+     вообще эмулирует Chrome (он не даёт уйти ниже 301px). Менять эти три значения — только
+     со свежим замером scrollWidth у .blog-table на 320px. */
+  .promo .blog-table th,
+  .promo .blog-table td {
+    padding: 0.55rem 0.5rem;
+    white-space: normal;
+  }
+
+  .promo .blog-table tbody th {
+    max-width: 8rem;
+  }
+
+  /* Что уходит из шапки, решают пороги 74rem и 60rem выше: к ширине телефона разделы и
+     «Написать за доступом» уже скрыты, здесь меняются только поля и высота. */
+  .promo-nav .page {
+    gap: var(--spacing-16);
+    height: auto;
+    min-height: 56px;
+    padding: var(--spacing-12) var(--spacing-16);
+  }
+
+  .promo .page {
+    padding: 0 var(--spacing-16);
+  }
+
+  .promo-hero .page {
+    padding-top: var(--spacing-48);
+  }
+
+  .promo section {
+    padding: var(--spacing-60) 0;
+  }
+
+  .promo .hardgrid,
+  .promo .hardgrid.two,
+  .promo .hardgrid.buy,
+  .promo .steps {
+    grid-template-columns: 1fr;
+  }
+
+  .promo-foot .page {
+    padding: var(--spacing-32) var(--spacing-16);
+  }
+
+  /* В узкой колонке кнопки встают лесенкой разной ширины — flex-basis разворачивает
+     их в строки одинаковой ширины, и пара читается как пара. display/gap — в базовом
+     правиле выше, здесь только перенос и растяжение. */
+  .promo .acts {
+    flex-wrap: wrap;
+  }
+
+  .promo .acts .btn {
+    flex: 1 1 12rem;
+    text-align: center;
+  }
+}
+
+/* ---------- вход (/login): вкладки и палитра приложения ---------- */
+
+/* Вход и соседние с ним «предаккаунтные» экраны (.public-head, .auth — общий класс с
+   /invite/[token] и /join/[code]) всегда светлые, независимо от data-theme и
+   prefers-color-scheme — владелец попросил 2026-09-03, увидев тёмную тему на входе после
+   светлого обзора. В отличие от `.promo` ниже это не отдельная палитра, а те же токены
+   приложения, просто закреплённые на их светлых значениях: переобъявление переменных на
+   самих `.public-head`/`.auth` побеждает `:root[data-theme="dark"]` и системный тёмный
+   медиа-запрос без борьбы за специфичность — эти правила красят `<html>`, а не эти
+   элементы, так что здесь просто нечего перекрывать. Читалка и остальной вошедший
+   интерфейс тему по-прежнему слушают — это только про экраны без сессии.
+
+   Фон `<body>` при этом сам по себе остаётся тёмным (его красит :root на элементе html,
+   а не .auth), и без строчек ниже под узкой центрированной формой (`max-width: 26rem`)
+   были бы тёмные поля по краям экрана — тот же трюк, что и `html:has(.promo)` ниже. */
+html:has(.auth),
+body:has(.auth),
+html:has(.legal),
+body:has(.legal) {
+  color-scheme: light;
+  background: #fbf9f4;
+}
+
+.public-head,
+.auth,
+.legal {
+  --paper: #fbf9f4;
+  --ink: #22201c;
+  --ink-soft: #6b665c;
+  --ink-faint: #a29b8d;
+  --rule: #e3ddd0;
+  --accent: #b4501e;
+  --accent-soft: #f3dcc9;
+  --bar-bg: #ffffff;
+  --danger: #c02a1d;
+  /* Переменные выше сами по себе не красят текст без своего `color`. `<body>` уже вычислил
+     `color: var(--ink)` тёмным (если тема тёмная) до того, как дошло досюда, и обычный текст
+     это не заметил — у `.auth-note`, `.field input` и т.д. `color: var(--...)` указан явно
+     на каждом элементе, так что он подхватывает локальные переменные. А вот `h1`/`h2` без
+     собственного `color` наследуют уже готовое (тёмное) значение от `<body>`, а не
+     пересчитывают `var(--ink)` заново — «Вход» и «Нет доступа?» гасли именно поэтому. */
+  color: var(--ink);
+}
+
+/* Шапка с двумя вкладками. Не fixed и не sticky, в отличие от .nav: она нужна один
+   раз, в самом начале, а липкая полоса только отъедает высоту экрана на телефоне. */
+.public-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem;
+  max-width: 60rem;
+  margin: 0 auto;
+  padding: 1.1rem 1.25rem 0;
+  border-bottom: 1px solid var(--rule);
+}
+
+.public-brand {
+  padding-bottom: 0.8rem;
+  font-family: 'Manrope', ui-sans-serif, system-ui, sans-serif;
+  font-size: 1.05rem;
+  font-weight: 600;
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.public-tabs {
+  display: flex;
+  gap: 0.25rem;
+}
+
+/* Подчёркивание активной вкладки перекрывает линию самой шапки — поэтому -1px снизу:
+   вкладка должна выглядеть продолжением страницы, а не кнопкой над ней. */
+.public-tabs a {
+  margin-bottom: -1px;
+  padding: 0.35rem 0.7rem 0.75rem;
+  border-bottom: 2px solid transparent;
+  color: var(--ink-soft);
+  font-size: 0.95rem;
+  text-decoration: none;
+}
+
+.public-tabs a:hover {
+  color: var(--accent);
+}
+
+.public-tabs a.on {
+  color: var(--ink);
+  font-weight: 600;
+  border-bottom-color: var(--accent);
+}
+
+/* Под вкладками форме входа не нужен прежний отступ в 4rem — она больше не первое, что
+   видно на странице. */
+.public-head + .auth {
+  padding-top: 2.25rem;
+}
+
+/* ---------- вход, приглашение, аккаунт, админка ---------- */
+
+.auth {
+  max-width: 26rem;
+  margin: 0 auto;
+  padding: 4rem 1.25rem 3rem;
+}
+
+.auth h1 {
+  font-size: 1.6rem;
+  margin: 0 0 0.75rem;
+}
+
+/* Перечисления на дословесных экранах: «что увидит учитель» на /join/[code], «что получает
+   учитель» на /teacher/[токен]. Preflight у Tailwind убирает у списков и маркер, и отступ, и
+   поля, поэтому без этого правила четыре пункта по три строки каждый сливались в сплошной
+   абзац — видно на снимке экрана, а не в разметке. Отступ и интервал те же, что у
+   `.legal-body ul` (1.35rem / 0.4rem): маркеров в этом интерфейсе нет нигде, и заводить их
+   ради двух экранов незачем — читаемость даёт разрядка, а не точки.
+
+   `:not([class])` обязателен, и это не перестраховка. Внутри `.auth` живут ещё два списка со
+   своими раскладками — `.contact-list` на /login и `.legal-links` там же, — и оба гасят
+   отступы через `padding: 0` одним классом. `.auth ul` — класс плюс элемент, то есть
+   специфичность выше, так что без этого уточнения правило перебило бы их обоих и сдвинуло
+   вёрстку страницы входа. Проверено на снимке /login: с голым `.auth ul` контакты и ссылки
+   на документы уезжают вправо. */
+.auth ul:not([class]),
+.auth ol:not([class]) {
+  margin: 0 0 1rem;
+  padding-left: 1.35rem;
+}
+
+.auth ul:not([class]) > li,
+.auth ol:not([class]) > li {
+  margin-bottom: 0.4rem;
+}
+
+/* Согласиться и отказаться — в одну строку: это одна развилка, и кнопка со ссылкой под ней
+   читались как действие и приписка, а не как выбор из двух. Ссылка прижата к кнопке слева
+   направо, без space-between: на экране шириной 26rem развести их по краям значит развести
+   на полэкрана, а связь между ними при этом теряется. wrap оставлен на случай длинной пары
+   подписей на узком телефоне — тогда лучше перенос, чем выход за край. */
+.auth-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1.25rem;
+  margin-top: 1.25rem;
+}
+
+.auth-note {
+  color: var(--ink-soft);
+  font-size: 0.92rem;
+  line-height: 1.65;
+  margin: 0 0 1.75rem;
+}
+
+.auth-note code {
+  font-size: 0.85em;
+  word-break: break-all;
+}
+
+.auth-error {
+  color: var(--accent);
+  font-size: 0.9rem;
+  margin: 0 0 1rem;
+}
+
+/* Вход через ВК и Яндекс — основной путь, поэтому кнопки идут первыми и во всю ширину.
+
+   Цвета намеренно захардкожены, а не взяты из токенов: это фирменные цвета провайдеров, они
+   одинаковы в светлой и тёмной теме и не имеют отношения к палитре сервиса. Заодно это
+   обходит ловушку из CLAUDE.md — новый токен, использованный внутри .auth, пришлось бы
+   отдельно прописывать в блоке светлого пиннинга выше, иначе он молча ушёл бы в тёмную
+   палитру. Фирменному цвету это не грозит.
+
+   Это <a>, а не <button>: браузер должен уйти на домен провайдера целиком, а не сходить
+   туда фетчем. Поэтому здесь же приходится вернуть то, что ссылке не полагается по
+   умолчанию, — отсутствие подчёркивания и выравнивание текста по центру. */
+.oauth-buttons {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  margin-bottom: 1.5rem;
+}
+
+.oauth-btn {
+  display: block;
+  padding: 0.75rem 1rem;
+  border-radius: 8px;
+  color: #fff;
+  font-size: 0.98rem;
+  font-weight: 600;
+  text-align: center;
+  text-decoration: none;
+  transition: filter 0.15s ease;
+}
+
+.oauth-btn:hover {
+  filter: brightness(1.08);
+  text-decoration: none;
+}
+
+.oauth-yandex {
+  background: #fc3f1d;
+}
+
+.oauth-vk {
+  background: #07f;
+}
+
+/* «Вход по паролю» — путь владельца и его тестовых аккаунтов. Убран под ссылку не для
+   красоты: пароля у обычного подписчика нет вовсе, и форма, предложенная первой, обещала бы
+   ему то, чего не существует. */
+.auth-alt {
+  margin: 0 0 1rem;
+}
+
+.linklike {
+  background: none;
+  border: 0;
+  padding: 0;
+  font: inherit;
+  color: var(--ink-soft);
+  font-size: 0.9rem;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.linklike:hover {
+  color: var(--accent);
+}
+
+/* Как получить доступ — под формой, за чертой: человек с паролем сюда не смотрит, а
+   пришедший по ссылке из соцсетей иначе видит запертую дверь без звонка. */
+.auth-contacts {
+  margin-top: 2.5rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--rule);
+}
+
+.auth-contacts h2 {
+  font-family: 'Manrope', ui-sans-serif, system-ui, sans-serif;
+  font-size: 1.05rem;
+  font-weight: 600;
+  margin: 0 0 0.5rem;
+}
+
+.auth-contacts p {
+  color: var(--ink-soft);
+  font-size: 0.9rem;
+  line-height: 1.65;
+  margin: 0 0 1rem;
+}
+
+/* Список контактов (app/components/Contacts.tsx) — общий для формы входа и обзора. */
+.contact-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.contact-list li {
+  display: flex;
+  align-items: baseline;
+  gap: 0.6rem;
+  font-size: 0.95rem;
+}
+
+/* Ширина под самое длинное название сети — ссылки выстраиваются в колонку. */
+.contact-list .k {
+  min-width: 5.5rem;
+  color: var(--ink-faint);
+  font-size: 0.82rem;
+}
+
+.contact-list a {
+  color: var(--accent);
+  text-decoration: none;
+  word-break: break-all;
+}
+
+.contact-list a:hover {
+  text-decoration: underline;
+}
+
+.field {
+  display: block;
+  margin-bottom: 1rem;
+}
+
+.field span {
+  display: block;
+  font-size: 0.82rem;
+  color: var(--ink-soft);
+  margin-bottom: 0.35rem;
+}
+
+.field input {
+  width: 100%;
+  padding: 0.6rem 0.7rem;
+  font: inherit;
+  font-size: 0.98rem;
+  color: var(--ink);
+  background: var(--bar-bg);
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+}
+
+.field input:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.btn {
+  display: inline-block;
+  padding: 0.55rem 1.1rem;
+  font: inherit;
+  font-size: 0.95rem;
+  color: var(--paper);
+  background: var(--accent);
+  border: 1px solid var(--accent);
+  border-radius: 6px;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.btn:hover:not(:disabled) {
+  filter: brightness(1.08);
+}
+
+/* Без этого правила кнопку при программном .focus() (тренажёр переводит фокус на «Дальше»
+   сам, чтобы Enter отправлял форму — см. ClozeCard и QuizCard) обводит синее
+   кольцо браузера по умолчанию: оно ничем не связано с палитрой страницы и на кнопке цвета
+   --accent, у которой и так рамка --accent, выглядит чужеродной вставкой. Тот же приём, что у
+   .col/.heat-cell/.stage-seg ниже — просто здесь он раньше не понадобился, потому что до
+   автофокуса на «Дальше» эта кнопка получала фокус только по Tab, где системное кольцо не так
+   бросается в глаза. */
+.btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.btn.ghost {
+  color: var(--ink-soft);
+  background: transparent;
+  border-color: var(--rule);
+}
+
+.btn.ghost:hover:not(:disabled) {
+  color: var(--accent);
+  border-color: var(--accent);
+  filter: none;
+}
+
+/* Обводка того же акцента, что и заливка обычной .btn рядом — текст и фон меняются
+   местами (текст акцентом, фон бумагой), а обводка берёт мягкий тон акцента, а не сам
+   акцент, — кнопка не спорит по контрасту с залитой .btn по соседству. */
+.btn.outline {
+  color: var(--accent);
+  background: var(--paper);
+  border-color: var(--accent-soft);
+}
+
+.btn.outline:hover:not(:disabled) {
+  border-color: var(--accent);
+  filter: none;
+}
+
+.account-facts {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.4rem 1.25rem;
+  margin: 1.5rem 0 2rem;
+  font-size: 0.95rem;
+}
+
+.account-facts dt {
+  color: var(--ink-faint);
+}
+
+.account-facts dd {
+  margin: 0;
+}
+
+.account-block {
+  padding-top: 1.5rem;
+  margin-top: 1.5rem;
+  border-top: 1px solid var(--rule);
+}
+
+/* Способы входа в «Аккаунте». Кнопки привязки — те же .oauth-btn, что и на форме входа
+   (см. блок выше), поэтому здесь только раскладка списка и уменьшенная кнопка «отвязать»:
+   отвязка — редкое и не главное действие на этом экране. */
+.identity-list {
+  list-style: none;
+  margin: 0 0 1rem;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+/* flex-wrap, а не «пусть ужимается»: «VK ID · профиль» — одна фраза, и рвать её между
+   названием и ссылкой нельзя (см. white-space у .identity-name). Значит на узком экране
+   уступать должна кнопка — она уходит на свою строку целиком. */
+.identity-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid var(--rule);
+  border-radius: 8px;
+}
+
+/* ТА ЖЕ ПРОТЕЧКА, ЧТО ОПИСАНА У .book-progress-list li a, и здесь она ломала карточку
+   заметно: /account лежит в колонке .toc, а там `.toc li a` — строка оглавления книги
+   (флекс во всю ширину, паддинг 0.85rem, линейка снизу, цвет inherit). Ссылка «профиль»
+   внутри `.identity-list li` подхватывала всё это и уезжала на отдельную строку с чужой
+   серой линейкой под ней, а «VK ID ·» оставалось висеть отдельно. Гасим явно — та же
+   специфичность, правило ниже по файлу. */
+.identity-list li a {
+  display: inline;
+  padding: 0;
+  border: 0;
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.identity-list li a:hover {
+  background: none;
+}
+
+/* «VK ID · профиль» — ВСЕГДА одной строкой. Инлайн-поток, а не флекс: во флексе разделитель
+   «·» стал бы отдельным элементом и мог оторваться от названия. nowrap — потому что как
+   flex-элемент этот span по умолчанию ужимается до ширины, которую ему оставила кнопка, и на
+   узком экране переносился внутри себя: «VK ID ·» сверху, «профиль» снизу. Место под кнопку
+   уступает не фраза, а сама кнопка — она переносится на свою строку (flex-wrap выше). */
+.identity-name {
+  white-space: nowrap;
+  font-size: 0.95rem;
+  line-height: 1.4;
+}
+
+/* Кнопка «Отвязать» не сжимается: иначе на узком экране длинное название провайдера
+   выдавливает её в две строки. */
+.identity-list .btn.ghost {
+  flex: none;
+}
+
+/* Список документов на /account — тот же .toc li a поверх .legal-links. Здесь он не
+   разваливал раскладку так же заметно, но красил ссылки в цвет текста и подкладывал под
+   каждую линейку. */
+.toc .legal-links li a {
+  display: inline;
+  padding: 0;
+  border: 0;
+  color: var(--ink-faint);
+}
+
+.toc .legal-links li a:hover {
+  background: none;
+  color: var(--accent);
+}
+
+/* Профиль занят другим аккаунтом — не строка ошибки, а порядок действий: человек может
+   выполнить его целиком сам. Янтарной каймой слева, а не красной заливкой: это не сбой
+   сервиса, а состояние, из которого есть выход. */
+.link-taken {
+  margin: 0 0 1rem;
+  padding: 0.9rem 1.1rem;
+  border: 1px solid var(--rule);
+  border-left: 3px solid var(--accent);
+  border-radius: 8px;
+  background: var(--surface);
+}
+
+.link-taken h3 {
+  margin: 0 0 0.5rem;
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.link-taken p {
+  margin: 0 0 0.75rem;
+  font-size: 0.9rem;
+  line-height: 1.55;
+  color: var(--ink-soft);
+}
+
+/* margin/border здесь гасят `.toc ol` (отступ 2.5rem и линейка сверху — оформление
+   оглавления книги, а не любого списка внутри колонки). */
+.link-taken ol {
+  margin: 0;
+  border: 0;
+  padding-left: 1.15rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+
+/* Внутри .toc маркеры нумерованного списка гасятся вместе с остальным оформлением
+   оглавления — здесь они как раз несут смысл (порядок шагов), поэтому возвращаем. */
+.link-taken ol li {
+  display: list-item;
+  list-style: decimal;
+  padding: 0;
+  border: 0;
+}
+
+.link-ok {
+  margin: 0 0 1rem;
+  padding-left: 0.75rem;
+  border-left: 3px solid var(--accent);
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+
+.identity-list .btn {
+  padding: 0.35rem 0.75rem;
+  font-size: 0.85rem;
+}
+
+.identity-add {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+}
+
+.account-block h2 {
+  font-size: 1.05rem;
+  font-weight: 600;
+  margin: 0 0 0.6rem;
+}
+
+.account-block .author {
+  margin-bottom: 1rem;
+  line-height: 1.6;
+}
+
+/* «Документы и права» — две колонки и шрифт мельче остального экрана.
+
+   Абзацы здесь намеренно БЕЗ класса .author: у него `.toc .author { font-size: 0.95rem }`,
+   а `.toc` — это оболочка самой страницы «Аккаунт», так что класс перебивал бы размер,
+   заданный здесь. Размер живёт на самом .account-legal, а список и абзацы наследуют его
+   через font-size: inherit — иначе базовое правило .legal-links (0.85rem) вернуло бы
+   ссылкам свой размер и в блоке оказалось бы два разных шрифта. */
+.account-legal {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.8rem 2rem;
+  font-size: 0.8rem;
+  line-height: 1.6;
+  color: var(--ink-faint);
+}
+
+/* Ссылки на документы идут отдельной строкой над абзацами, но тоже в две колонки: четыре
+   названия в один ряд не помещаются в 46rem колонки страницы и переносились бы вразнобой. */
+.account-legal .legal-links {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.35rem 2rem;
+  margin: 0;
+  font-size: inherit;
+}
+
+.account-legal p {
+  margin: 0;
+  font-size: inherit;
+}
+
+@media (max-width: 34rem) {
+  /* На телефоне две колонки такого мелкого текста превращаются в два узких столбца по
+     три-четыре слова в строке — читать хуже, чем в одну. */
+  .account-legal,
+  .account-legal .legal-links {
+    grid-template-columns: 1fr;
+  }
+}
+
+.account-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+
+.account-block.danger h2,
+.btn.danger {
+  color: var(--danger);
+}
+
+.btn.danger {
+  background: transparent;
+  border-color: var(--danger);
+}
+
+.btn.danger:hover:not(:disabled) {
+  color: var(--paper);
+  background: var(--danger);
+}
+
+/* Тон меняется на --stage-3 — тот же «выучено»-оттенок акцента, что и в дашборде, а не
+   отдельный зелёный: в интерфейсе один акцентный тон, см. CLAUDE.md про --stage-*. */
+.btn.copied,
+.btn.copied:hover:not(:disabled) {
+  background: var(--stage-3);
+  border-color: var(--stage-3);
+  filter: none;
+}
+
+.admin-form {
+  max-width: 24rem;
+}
+
+.invite-url {
+  display: block;
+  margin-bottom: 0.9rem;
+  padding: 0.6rem 0.7rem;
+  font-size: 0.85rem;
+  word-break: break-all;
+  background: var(--bar-bg);
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+}
+
+/* Ученики: карточка-строка «имя, почта, описание → правка / дашборд».
+   Страница отрисована внутри main.toc, поэтому .toc li a (flex с нижней линейкой) сюда
+   протекает — свойства перекрываются явно, см. .book-progress-list li a. */
+.student-list {
+  list-style: none;
+  margin: 1rem 0 0;
+  padding: 0;
+  display: grid;
+  gap: 0.6rem;
+}
+
+.student-list li {
+  padding: 0.9rem 1.1rem;
+  border: 1px solid var(--rule);
+  border-radius: 10px;
+  background: var(--surface);
+}
+
+.student-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.student-who {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  min-width: 0;
+}
+
+.student-name {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.student-email {
+  font-size: 0.85rem;
+  color: var(--ink-soft);
+  overflow-wrap: anywhere;
+}
+
+.student-note {
+  font-size: 0.85rem;
+}
+
+.student-meta {
+  font-size: 0.8rem;
+  color: var(--ink-faint);
+}
+
+/* Кнопка-ссылка «Дашборд» внутри li: .toc li a навязывает свой flex и нижнюю линейку. */
+.student-list li a.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.4rem 0.8rem;
+  border-bottom: 1px solid var(--rule);
+  text-decoration: none;
+}
+
+.student-edit {
+  display: grid;
+  gap: 0.6rem;
+}
+
+.student-edit .field {
+  max-width: 26rem;
+}
+
+/* Чекбокс в форме — подпись справа от квадратика, а не над ним, как у обычного .field. */
+.field.checkbox {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.field.checkbox input {
+  width: auto;
+  margin: 0;
+}
+
+/* Выбор срока в строке ученика: «Месяцев [ 3 ]» и кнопка с посчитанной суммой. Строкой, а
+   не окном: это уточнение к уже нажатой кнопке, а модальное окно ради одного числа перебивало
+   бы собой список. wrap обязателен — на телефоне три элемента в ряд не помещаются. */
+.seat-pay {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.seat-months {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  color: var(--ink-soft);
+  font-size: 0.9rem;
+}
+
+.seat-months input {
+  width: 3.6rem;
+  padding: 0.4rem 0.5rem;
+  font: inherit;
+  color: var(--ink);
+  background: var(--bar-bg);
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+}
+
+/* Поле ссылки: прокручиваемая вбок ссылка и два значка справа — «скопировать» и самым
+   правым «новая ссылка» (2026-09-23). */
+.invite-share {
+  max-width: 34rem;
+  margin-top: 0.5rem;
+}
+
+.invite-field {
+  display: flex;
+  align-items: stretch;
+  background: var(--bar-bg);
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+}
+
+/* Одна строка и прокрутка вбок вместо переноса посреди кода: базовое .invite-url (выше)
+   рисует рамку само — здесь её несёт .invite-field, вокруг ссылки и значков вместе. */
+.invite-share .invite-url {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  overflow-x: auto;
+  white-space: nowrap;
+  word-break: normal;
+  background: none;
+  border: 0;
+  scrollbar-width: thin;
+}
+
+.invite-icon {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.4rem;
+  padding: 0;
+  font-size: 1.05rem;
+  color: var(--muted);
+  background: none;
+  border: 0;
+  border-left: 1px solid var(--rule);
+  cursor: pointer;
+}
+
+.invite-icon:hover:not(:disabled) {
+  color: var(--accent);
+}
+
+.invite-icon:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.invite-icon .spin {
+  animation: mnemonic-spin 1s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .invite-icon .spin {
+    animation: none;
+  }
+}
+
+.admin-users {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--rule);
+}
+
+.admin-users li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.8rem 0;
+  border-bottom: 1px solid var(--rule);
+}
+
+/* Список из одной строки — «Мой учитель» на /account. Рамки списка там лишние в обе
+   стороны: верхняя отрезает заголовок от единственной строки под ним, нижняя встаёт
+   вплотную к разделителю следующего блока и читается как двойная линейка. Заодно строка
+   поднимается к заголовку — padding-top ей не нужен, отступ уже дал сам заголовок. */
+.admin-users.plain,
+.admin-users.plain li {
+  border: 0;
+}
+
+.admin-users.plain li {
+  padding-top: 0;
+}
+
+/* Строка списка — только опознание: кто это, активен ли, тариф, место. Всё остальное
+   в карточке (/admin/users/[id]), см. AdminUsers.tsx. Ссылка «Подробнее» — .btn внутри li,
+   а страница отрисована в main.toc, поэтому .toc li a со своим flex и линейкой сюда
+   протекает; сбрасывается тем же приёмом, что и в .student-list li a.btn. */
+.admin-who {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  min-width: 0;
+}
+
+/* Ссылка «профиль» внутри строки списка. `.toc li a` (flex во всю ширину, отступы и нижняя
+   линейка) протекает сюда, потому что /admin отрисован в main.toc, — и без сброса ссылка
+   уезжала на отдельную строку с чертой под ней, оставляя «VK ID ·» висеть отдельно. Та же
+   стандартная грабля, что у .book-progress-list, .identity-list и .legal-links; см. CLAUDE.md,
+   раздел про дашборд. */
+.admin-users li .admin-who a {
+  display: inline;
+  padding: 0;
+  border: 0;
+  color: var(--accent);
+}
+
+.admin-name {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.admin-self {
+  margin-left: 0.5rem;
+  font-weight: 400;
+  font-size: 0.78rem;
+  color: var(--ink-faint);
+}
+
+.admin-email {
+  font-size: 0.85rem;
+  color: var(--ink-soft);
+  overflow-wrap: anywhere;
+}
+
+.admin-meta {
+  font-size: 0.8rem;
+  color: var(--ink-faint);
+}
+
+.admin-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin: 0.1rem 0;
+}
+
+/* Метка состояния. По умолчанию нейтральная: тариф, роль и «активен» — это описание, а не
+   сигнал, и если подсветить их все, в строке загорается три огонька и ни один не читается.
+   Цвет берут только исключения: data-state=off («ждёт активации» — требует действия
+   владельца) и data-state=on («действует» на единственной живой строке в истории подписок). */
+.tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.1rem 0.45rem;
+  font-size: 0.75rem;
+  line-height: 1.5;
+  color: var(--ink-soft);
+  background: var(--bar-bg);
+  border: 1px solid var(--rule);
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.tag[data-state='off'] {
+  color: var(--danger);
+  border-color: color-mix(in oklch, var(--danger) 40%, var(--rule));
+}
+
+.tag[data-state='on'] {
+  color: var(--stage-3);
+  border-color: color-mix(in oklch, var(--stage-3) 40%, var(--rule));
+}
+
+.admin-users li a.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.4rem 0.8rem;
+  border-bottom: 1px solid var(--rule);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+/* Заголовок «Подписчики» и ссылка на общий отчёт стоят в одной строке: отчёт — не главное
+   действие экрана (главное тут — завести аккаунт), поэтому он выглядит так же, как
+   «Подробнее» в строке подписчика: та же ghost-кнопка того же размера. */
+.admin-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.admin-head a.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.4rem 0.8rem;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+/* Ссылки в шапке — своей группой: у .admin-head justify-content: space-between, и две ссылки
+   прямыми детьми разъехались бы по краям строки, оставив одну из них посередине. */
+.admin-head-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+/* Предпросмотр карточки подписки в /admin/pricing (AdminPricing.tsx). Карточка внутри —
+   настоящая .offer-card теми же классами, что у окна подписки, поэтому своих правил здесь
+   почти нет: только ограничить ширину (в окне её задаёт .paywall-modal, которого тут нет) и
+   подложить ту же бумагу читалки, на которой карточка стоит на /join и /teacher, — на белом
+   фоне админки её кремовый цвет читался бы как выцветший, а не как кремовый. */
+.pricing-preview {
+  display: flex;
+  justify-content: center;
+  margin-top: 1rem;
+  padding: 1.5rem 1rem;
+  background: #fbf9f4;
+  border: 1px solid var(--rule);
+  border-radius: 10px;
+}
+
+.pricing-preview .offer-card {
+  max-width: 26rem;
+}
+
+/* Заголовок карточки приходится задавать заново: .account-block h2 (раздел админки ниже по
+   файлу) идёт с той же специфичностью, что .offer-card h2, но позже — и перебивал его,
+   ужимая заголовок до 1.05rem. Предпросмотр, который показывает не то, что увидит покупатель,
+   хуже отсутствующего, поэтому здесь те же значения, что в самой карточке, но двумя классами. */
+.pricing-preview .offer-card h2 {
+  margin: 0 0 1rem;
+  max-width: 14ch;
+  font-family: 'Manrope', ui-sans-serif, system-ui, sans-serif;
+  font-size: clamp(1.75rem, 5vw, 2.375rem);
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+}
+
+/* Кнопка в предпросмотре — <div>, а не <button> (живая завела бы платёж), поэтому ей нужно
+   вернуть то, что .btn берёт от самой кнопки: выключить курсор-указатель, чтобы не обещать
+   нажатие, и центрировать подпись. */
+.pricing-preview .btn {
+  display: block;
+  text-align: center;
+  cursor: default;
+}
+
+/* ---------- карточка подписчика и сводка ---------- */
+
+.admin-back {
+  margin: 0 0 0.5rem;
+  font-size: 0.9rem;
+}
+
+.admin-back a {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  color: var(--ink-soft);
+  text-decoration: none;
+}
+
+.admin-back a:hover {
+  color: var(--accent);
+}
+
+/* Секции карточки — те же .dash-section/.stat-grid/.chart-card, что и на дашборде читателя:
+   отчёт про подписчика читается теми же формами, что и его собственная статистика. */
+.admin-card .dash-section + .dash-section,
+.admin-card .account-block {
+  margin-top: 2rem;
+}
+
+.admin-card h3 {
+  margin: 1.5rem 0 0.6rem;
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+/* Переключатель периода и срока подписки. Кнопки-переключатели, а не <select>: вариантов
+   мало, они короткие, и выбранный виден без раскрытия списка. */
+.range-switch,
+.grant-periods {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-bottom: 1rem;
+}
+
+.seg {
+  padding: 0.35rem 0.75rem;
+  font: inherit;
+  font-size: 0.88rem;
+  color: var(--ink-soft);
+  background: transparent;
+  border: 1px solid var(--rule);
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+/* :not(.on) обязателен: правило наведения идёт с большей специфичностью, чем .seg.on
+   ниже, и без исключения наведение на выбранную кнопку красило её текст в тот же
+   --accent, что и её фон, — надпись пропадала под курсором. */
+.seg:hover:not(:disabled):not(.on) {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.seg.on {
+  color: var(--paper);
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+.seg:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.grant-form {
+  margin-top: 1.5rem;
+  padding: 1rem 1.1rem;
+  background: var(--surface);
+  border: 1px solid var(--rule);
+  border-radius: 10px;
+}
+
+.grant-form h3 {
+  margin-top: 0;
+}
+
+.grant-form .field {
+  max-width: 26rem;
+  margin-bottom: 0.75rem;
+}
+
+/* Подпись слева от контрола, а не над ним — для одиночного select в ряду кнопок.
+   .field — блок с подписью через display:block у span, поэтому переопределяются оба. */
+.field.inline {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0;
+  max-width: none;
+}
+
+.field.inline span {
+  display: inline;
+  margin-bottom: 0;
+  white-space: nowrap;
+}
+
+.field.inline select {
+  width: auto;
+}
+
+.sub-history {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.5rem;
+}
+
+.sub-history li {
+  padding: 0.7rem 0.9rem;
+  border: 1px solid var(--rule);
+  border-radius: 8px;
+  background: var(--surface);
+}
+
+/* Действующая строка — единственная, которую надо найти взглядом сразу. */
+.sub-history li[data-current] {
+  border-color: color-mix(in oklch, var(--accent) 45%, var(--rule));
+}
+
+.sub-history .r-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.sub-history .t {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-weight: 600;
+}
+
+.sub-history .v {
+  font-size: 0.85rem;
+  color: var(--ink-soft);
+  white-space: nowrap;
+}
+
+.sub-history .n,
+.admin-books .n {
+  display: block;
+  margin-top: 0.15rem;
+  font-size: 0.8rem;
+  color: var(--ink-faint);
+}
+
+.admin-books {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--rule);
+}
+
+.admin-books li {
+  padding: 0.6rem 0;
+  border-bottom: 1px solid var(--rule);
+}
+
+.admin-books .t {
+  font-weight: 600;
+}
+
+.admin-note {
+  margin: 0.75rem 0 0;
+  padding: 0.6rem 0.8rem;
+  font-size: 0.85rem;
+  line-height: 1.5;
+  color: var(--ink-soft);
+  background: var(--bar-bg);
+  border: 1px solid var(--rule);
+  border-radius: 8px;
+}
+
+/* Сводка — единственная страница с широкой таблицей: 46rem колонки чтения ей мало, и
+   таблица уезжает в собственную прокрутку почти сразу. Читать тут нечего, поэтому мера
+   ширины другая — сколько нужно таблице, а не сколько удобно глазу на строке текста. */
+.admin-wide {
+  max-width: 68rem;
+}
+
+/* Таблица по подписчикам всё равно может не влезть на узком экране — прокручивается
+   внутри себя, страница по горизонтали не едет. */
+.table-scroll {
+  margin-top: 1rem;
+  overflow-x: auto;
+}
+
+.report-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.88rem;
+}
+
+.report-table th,
+.report-table td {
+  padding: 0.5rem 0.6rem;
+  text-align: left;
+  border-bottom: 1px solid var(--rule);
+  white-space: nowrap;
+}
+
+.report-table thead th {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--ink-faint);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.report-table tbody th {
+  font-weight: 400;
+  white-space: normal;
+}
+
+.report-table tbody th .t {
+  display: block;
+  font-weight: 600;
+}
+
+.report-table tbody th .n {
+  display: block;
+  font-size: 0.8rem;
+  color: var(--ink-faint);
+}
+
+.report-table .num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.report-table a.row-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  color: var(--accent);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.report-table a.row-link:hover {
+  text-decoration: underline;
+}
+
+/* ---------- дашборд ---------- */
+
+/* Правила разметки графиков — в app/components/charts.tsx, там же объяснено, почему
+   столбик тонкий, просвет 2px и подсказка не единственный способ прочитать число. */
+
+.dash {
+  margin-top: 2rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+.stat-hero,
+.stat-tile,
+.chart-card {
+  background: var(--surface);
+  border: 1px solid var(--rule);
+  border-radius: 10px;
+  padding: 1rem 1.1rem;
+}
+
+/* Ведущее число слева, остальные итоги — сеткой справа. На узком экране в одну колонку. */
+.dash-top {
+  display: grid;
+  gap: 0.75rem;
+  grid-template-columns: minmax(11rem, 0.85fr) 2fr;
+  align-items: stretch;
+}
+
+.stat-grid {
+  display: grid;
+  gap: 0.75rem;
+  grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr));
+}
+
+.stat-grid.two {
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  margin-top: 0.75rem;
+}
+
+@media (max-width: 44rem) {
+  .dash-top {
+    grid-template-columns: 1fr;
+  }
+}
+
+.stat-hero {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0.4rem;
+}
+
+.stat-hero .k,
+.stat-tile .k {
+  font-size: 0.7rem;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+  /* --ink-faint даёт 2.6:1 к подложке — для мелкой прописной этого мало, берём --ink-soft */
+  color: var(--ink-soft);
+}
+
+/* Крупное число — тем же гротеском, что и весь интерфейс, и пропорциональными цифрами:
+   tabular-nums выравнивает по ширине нуля, и на таком кегле «121» выглядит разреженным. */
+.stat-hero .v {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  font-size: 3.2rem;
+  line-height: 1;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+.stat-hero .v em,
+.stat-tile .v em {
+  font-style: normal;
+  font-weight: 500;
+  font-size: 0.9rem;
+  letter-spacing: 0;
+  color: var(--ink-soft);
+  margin-left: 0.15em;
+}
+
+.stat-hero .n,
+.stat-tile .n {
+  font-size: 0.8rem;
+  color: var(--ink-soft);
+}
+
+.stat-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+.stat-tile .v {
+  font-size: 1.55rem;
+  line-height: 1.1;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.stat-tile .meter {
+  margin-top: 0.35rem;
+}
+
+.stat-tile.locked {
+  /* во всю ширину сетки: иначе рядом остаётся пустая ячейка и ряд выглядит недособранным */
+  grid-column: 1 / -1;
+  background: color-mix(in srgb, var(--accent) 7%, var(--surface));
+}
+
+.stat-tile.locked .t {
+  font-size: 0.85rem;
+  color: var(--ink-soft);
+}
+
+.stat-tile.locked a {
+  font-size: 0.85rem;
+  color: var(--accent);
+}
+
+.dash-section {
+  padding-top: 1.4rem;
+  border-top: 1px solid var(--rule);
+}
+
+.dash-section h2 {
+  font-family: 'Manrope', ui-sans-serif, system-ui, sans-serif;
+  font-size: 1.2rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.dash .empty {
+  margin-top: 0.6rem;
+  font-size: 0.9rem;
+  color: var(--ink-soft);
+}
+
+/* ---------- карточка графика ---------- */
+
+.chart-card {
+  margin: 0;
+}
+
+.dash-section .chart-card {
+  margin-top: 1.35rem;
+}
+
+/* Нижний отступ подписи — это полоса, в которой живут подпись пика и подсказка: они
+   висят над областью построения, а не внутри неё, и не наезжают на столбики. Полоса
+   рассчитана на высоту подсказки в две строки — с 2rem она наползала на подзаголовок. */
+.chart-card figcaption {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  margin-bottom: 3.5rem;
+}
+
+.chart-card figcaption h2,
+.chart-card figcaption h3 {
+  font-family: 'Manrope', ui-sans-serif, system-ui, sans-serif;
+  font-size: 1.05rem;
+  font-weight: 600;
+}
+
+.chart-card figcaption span {
+  font-size: 0.78rem;
+  color: var(--ink-soft);
+}
+
+.chart {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  column-gap: 0.6rem;
+}
+
+.chart-y {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: flex-end;
+  font-size: 0.7rem;
+  line-height: 1;
+  color: var(--ink-soft);
+  font-variant-numeric: tabular-nums;
+}
+
+/* крайние подписи выравниваются серединой строки на свою линию сетки, а не краем */
+.chart-y span:first-child {
+  transform: translateY(-50%);
+}
+
+.chart-y span:last-child {
+  transform: translateY(50%);
+}
+
+.chart-plot {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+}
+
+.chart-grid {
+  position: absolute;
+  inset: 0;
+}
+
+/* сплошные волосяные линии на тон от подложки — пунктир читается как «порог» или «прогноз» */
+.chart-grid i {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: var(--chart-grid);
+}
+
+.chart-grid i.base {
+  background: color-mix(in srgb, var(--ink-faint) 55%, var(--chart-grid));
+}
+
+/* Мишень наведения — вся высота колонки, а не 6 нарисованных пикселей столбика. */
+.col {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+  height: 100%;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  border-radius: 4px;
+}
+
+.col:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.col:hover .col-bar,
+.col:focus-visible .col-bar {
+  filter: brightness(1.12);
+}
+
+.col-bar {
+  display: block;
+  width: 100%;
+  max-width: 24px;
+  /* скругление только сверху: низ квадратный, он стоит на базовой линии */
+  border-radius: 4px 4px 0 0;
+  background: var(--chart-mark);
+}
+
+/* день без чтения — не пустота, а видимый след на базовой линии */
+.col-bar.empty {
+  background: var(--chart-grid);
+  border-radius: 1px;
+}
+
+.chart-peak,
+.chart-tip {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.chart-peak {
+  font-size: 0.72rem;
+  color: var(--ink-soft);
+  font-variant-numeric: tabular-nums;
+}
+
+.chart-tip,
+.heat-tip {
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 0.35rem 0.6rem;
+  border-radius: 8px;
+  background: var(--ink);
+  color: var(--paper);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.16);
+}
+
+/* значение ведёт, подпись идёт следом — серию читатель уже знает, ему нужно число */
+.chart-tip b,
+.heat-tip b {
+  font-size: 0.85rem;
+  line-height: 1.3;
+  font-weight: 600;
+}
+
+.chart-tip span,
+.heat-tip span {
+  font-size: 0.7rem;
+  line-height: 1.2;
+  opacity: 0.75;
+}
+
+/* вторая колонка сетки, под областью построения, — не под подписями оси Y */
+.chart-x {
+  grid-column: 2;
+  position: relative;
+  height: 1.1rem;
+  margin-top: 0.45rem;
+}
+
+.chart-x span {
+  position: absolute;
+  top: 0;
+  font-size: 0.68rem;
+  line-height: 1;
+  color: var(--ink-soft);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.chart-x span[data-marked] {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.chart-peak[data-align='center'],
+.chart-tip[data-align='center'],
+.chart-x span[data-align='center'] {
+  transform: translateX(-50%);
+}
+
+.chart-peak[data-align='end'],
+.chart-tip[data-align='end'],
+.chart-x span[data-align='end'] {
+  transform: translateX(-100%);
+}
+
+/* ---------- тепловая карта-календарь ---------- */
+
+/* Плоские квадраты вплотную, без рамок и теней — как сетка активности в консоли Anthropic:
+   читается плотность, а не отдельная клетка. Всё, что рисует клетку, — это её заливка;
+   рамка вокруг пустой клетки добавляла бы сетке решётку, которой в этом рисунке нет. */
+
+/* Позиционированный предок клеток: подсказка считает offsetLeft/offsetTop относительно него.
+   Блоки месяцев переносятся по ширине сами — три месяца встают в строку, двенадцать в две-три,
+   и на узком экране карта не уезжает за край, а перестраивается. */
+.heat-plot {
+  position: relative;
+  /* Колонки фиксированной ширины, а не 1fr и не flex-wrap: у месяцев разное число недель,
+     и при резиновых колонках просветы между блоками гуляли бы от строки к строке. 96px —
+     самый широкий месяц (шесть недель) плюс просвет; сколько таких колонок влезло, столько
+     месяцев и встаёт в строку, поэтому на узком экране карта перестраивается сама. */
+  display: grid;
+  grid-template-columns: repeat(auto-fill, 96px);
+  /* Шесть колонок потолком — полгода в строку: двенадцать месяцев тогда встают 6+6, а не
+     как влезло (на широкой странице отчёта было 10+2, и вторая строка читалась как обрывок).
+     Квартала это не касается — три блока и так в одну строку. */
+  max-width: 576px;
+  gap: 1rem 0;
+  /* Размер клетки один на все периоды: квартал и год должны читаться как одна и та же
+     карта разной длины, а не как два разных рисунка. */
+  --heat-cell: 11px;
+}
+
+.heat-month-label {
+  display: block;
+  margin-bottom: 0.3rem;
+  font-size: 0.66rem;
+  line-height: 1.2;
+  color: var(--ink-faint);
+  white-space: nowrap;
+}
+
+.heat-grid {
+  display: grid;
+  grid-template-columns: repeat(var(--weeks), var(--heat-cell));
+  grid-template-rows: repeat(7, var(--heat-cell));
+  gap: 3px;
+}
+
+.heat-cell {
+  border-radius: 2px;
+  background: var(--heat-0);
+}
+
+.heat-cell[data-level='1'],
+.heat-legend i[data-level='1'] {
+  background: var(--heat-1);
+}
+
+.heat-cell[data-level='2'],
+.heat-legend i[data-level='2'] {
+  background: var(--heat-2);
+}
+
+.heat-cell[data-level='3'],
+.heat-legend i[data-level='3'] {
+  background: var(--heat-3);
+}
+
+.heat-cell[data-level='4'],
+.heat-legend i[data-level='4'] {
+  background: var(--heat-4);
+}
+
+/* Наведение подсвечивает клетку контуром внутрь, а не подъёмом или тенью: сетка остаётся
+   ровной, ни одна клетка не смещает соседей. */
+.heat-cell:hover {
+  box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--ink) 45%, transparent);
+}
+
+.heat-cell:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+/* Подсказка встаёт над своей клеткой (у столбикового графика — над всей областью
+   построения: там строка одна, тут блоки месяцев переносятся). Полосу, в которой она
+   висит над верхним рядом, держит нижний отступ переключателя. */
+.heat-tip {
+  position: absolute;
+  z-index: 2;
+  white-space: nowrap;
+  pointer-events: none;
+  transform: translate(-50%, calc(-100% - 6px));
+}
+
+.heat-tip[data-align='start'] {
+  transform: translate(0, calc(-100% - 6px));
+}
+
+.heat-tip[data-align='end'] {
+  transform: translate(-100%, calc(-100% - 6px));
+}
+
+/* Легенда — узкая полоска образцов между «меньше» и «больше», как под сеткой активности
+   в консоли: она объясняет направление шкалы, а сами числа читаются из подсказки и таблицы. */
+.heat-legend {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  margin: 1.1rem 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.7rem;
+  color: var(--ink-faint);
+}
+
+.heat-legend .edge {
+  margin: 0 0.4rem;
+}
+
+.heat-legend i {
+  display: block;
+  width: 0.66rem;
+  height: 0.66rem;
+  border-radius: 2px;
+  background: var(--heat-0);
+}
+
+/* Полоса под подсказку тут отмеряется не от подписи, а от переключателя: он стоит между
+   подписью и картой, и подсказка иначе накрывала бы кнопки «Квартал»/«Год». */
+.heat-card figcaption {
+  margin-bottom: 0.9rem;
+}
+
+.heat-card .range-switch {
+  margin-bottom: 3.2rem;
+}
+
+/* Таблица-двойник: то же число без наведения мышью. */
+.chart-table {
+  margin-top: 1rem;
+  padding-top: 0.6rem;
+  border-top: 1px solid var(--rule);
+}
+
+.chart-table summary {
+  font-size: 0.78rem;
+  color: var(--ink-soft);
+  cursor: pointer;
+  list-style: none;
+}
+
+.chart-table summary::-webkit-details-marker {
+  display: none;
+}
+
+.chart-table summary::before {
+  content: '▸ ';
+}
+
+.chart-table[open] summary::before {
+  content: '▾ ';
+}
+
+.chart-table table {
+  width: 100%;
+  margin-top: 0.6rem;
+  border-collapse: collapse;
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.chart-table th,
+.chart-table td {
+  padding: 0.28rem 0 0.28rem 0.5rem;
+  border-bottom: 1px solid var(--rule);
+  font-weight: 400;
+  text-align: right;
+}
+
+.chart-table th[scope='row'],
+.chart-table thead th:first-child {
+  padding-left: 0;
+  text-align: left;
+  color: var(--ink-soft);
+}
+
+.chart-table thead th {
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.09em;
+  color: var(--ink-soft);
+}
+
+/* ---------- полоса прогресса ---------- */
+
+/* Дорожка — светлый шаг того же тона, что и заливка: состояние читается по всей полосе. */
+.meter {
+  height: 6px;
+  border-radius: 3px;
+  background: var(--chart-track);
+  overflow: hidden;
+}
+
+.meter i {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  background: var(--chart-mark);
+}
+
+/* Сворачиваемый раздел «Книги». Заголовок h2 лежит внутри <summary> — вся строка вместе
+   со счётчиком становится одним переключателем, а состояние («раскрыт»/«свёрнут») браузер
+   объявляет читалке экрана сам, без aria-expanded руками. Собственный маркер, потому что
+   родной треугольник у details встаёт вплотную к тексту и в разных браузерах разный. */
+.book-fold > summary {
+  display: flex;
+  align-items: baseline;
+  gap: 0.6rem;
+  list-style: none;
+  cursor: pointer;
+}
+
+.book-fold > summary::-webkit-details-marker {
+  display: none;
+}
+
+/* Шеврон рисуется псевдоэлементом-уголком, чтобы совпасть с .icon-chevron в разметке:
+   те же 2 линии под 45°, только повёрнутые. Поворот — единственное, что меняется при
+   раскрытии, поэтому переход тоже только у него. */
+.book-fold > summary::before {
+  content: '';
+  width: 0.42em;
+  height: 0.42em;
+  flex: none;
+  align-self: center;
+  border-right: 2px solid var(--ink-faint);
+  border-bottom: 2px solid var(--ink-faint);
+  transform: rotate(-45deg);
+  transition: transform 0.15s ease;
+}
+
+.book-fold[open] > summary::before {
+  transform: rotate(45deg);
+}
+
+.book-fold > summary:hover::before {
+  border-color: var(--accent);
+}
+
+/* Счётчик — «12 книг, 3 прочитано»: пока раздел свёрнут, это всё, что от него видно,
+   поэтому он несёт и объём списка, и главный его итог. */
+.book-fold > summary .c {
+  font-size: 0.85rem;
+  color: var(--ink-soft);
+}
+
+.book-progress-list {
+  list-style: none;
+  margin: 0.9rem 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.book-progress-list li {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.book-progress-list .r-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.book-progress-list .t {
+  font-family: ui-serif, Georgia, serif;
+  font-size: 1.02rem;
+}
+
+/* Дашборд лежит в той же колонке .toc, что и оглавление книги, а там `.toc li a` —
+   строка оглавления: флекс во всю ширину, отступы и линейка снизу. Здесь ссылка — просто
+   название книги, поэтому всё это гасится (та же специфичность, правило ниже по файлу). */
+.book-progress-list li a {
+  display: inline;
+  padding: 0;
+  border: 0;
+  color: inherit;
+  text-decoration: none;
+}
+
+.book-progress-list li a:hover {
+  background: none;
+  color: var(--accent);
+}
+
+.book-progress-list .v {
+  font-size: 0.85rem;
+  color: var(--ink-soft);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.book-progress-list .n {
+  font-size: 0.78rem;
+  color: var(--ink-soft);
+}
+
+/* ---------- этапы изучения слова ---------- */
+
+.stages {
+  /* полоса лежит в карточке сразу под её подписью — отступ уже дан figcaption'ом,
+     и в нём же помещается всплывающая подсказка сегмента */
+  margin: 0;
+}
+
+.stage-bar {
+  position: relative;
+}
+
+.stage-track {
+  display: flex;
+  gap: 2px;
+  height: 18px;
+}
+
+.stage-seg {
+  min-width: 4px;
+  border-radius: 2px;
+}
+
+.stage-seg:first-child {
+  border-radius: 7px 2px 2px 7px;
+}
+
+.stage-seg:last-child {
+  border-radius: 2px 7px 7px 2px;
+}
+
+.stage-seg:only-child {
+  border-radius: 7px;
+}
+
+.stage-seg:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.stage-seg[data-step='1'],
+.stage-legend i[data-step='1'] {
+  background: var(--stage-1);
+}
+
+.stage-seg[data-step='2'],
+.stage-legend i[data-step='2'] {
+  background: var(--stage-2);
+}
+
+.stage-seg[data-step='3'],
+.stage-legend i[data-step='3'] {
+  background: var(--stage-3);
+}
+
+/* Легенда обязательна: подписи внутри сегментов обрезались бы на узком сегменте,
+   а опознавать этап по одному цвету читатель не должен. */
+.stage-legend {
+  list-style: none;
+  margin: 0.65rem 0 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 1.4rem;
+  font-size: 0.83rem;
+}
+
+.stage-legend li {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.stage-legend i {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  flex: none;
+}
+
+.stage-legend .t {
+  color: var(--ink-soft);
+}
+
+.stage-legend b {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- юридические документы (/legal/*) ---------- */
+
+/* Те же светлые токены, что у входа и приглашения (см. блок `.public-head, .auth, .legal`
+   выше): на эти страницы приходят из подвала обзора и из-под формы входа — с экранов,
+   которые всегда светлые, — и тёмный документ после них читается как поломка.
+
+   Колонка уже читалки: это документ, который читают глазами по одному разу, и длинная
+   строка юридического текста — худшее, что можно сделать с его читаемостью. */
+.legal {
+  max-width: 44rem;
+  margin: 0 auto;
+  padding: 0 1.25rem 4rem;
+  background: var(--paper);
+}
+
+.legal-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1.1rem 0;
+  border-bottom: 1px solid var(--rule);
+  font-size: 0.95rem;
+}
+
+.legal-mark {
+  font-family: 'Manrope', ui-sans-serif, system-ui, sans-serif;
+  font-size: 1.05rem;
+  font-weight: 600;
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.legal-head a:not(.legal-mark) {
+  color: var(--ink-soft);
+}
+
+/* Заглушки в реквизитах не должны уехать в продакшн незамеченными — см. app/lib/legal.ts. */
+.legal-warn {
+  margin: 1.25rem 0 0;
+  padding: 0.7rem 0.9rem;
+  border: 1px solid var(--danger);
+  border-radius: 6px;
+  color: var(--danger);
+  font-size: 0.9rem;
+  line-height: 1.6;
+}
+
+.legal-body {
+  padding-top: 2.25rem;
+  font-size: 1rem;
+  line-height: 1.75;
+}
+
+.legal-body h1 {
+  font-family: 'Manrope', ui-sans-serif, system-ui, sans-serif;
+  font-size: 1.75rem;
+  line-height: 1.25;
+  margin: 0 0 0.75rem;
+}
+
+.legal-body h2 {
+  font-family: 'Manrope', ui-sans-serif, system-ui, sans-serif;
+  font-size: 1.2rem;
+  margin: 2.25rem 0 0.6rem;
+}
+
+.legal-body h3 {
+  font-family: 'Manrope', ui-sans-serif, system-ui, sans-serif;
+  font-size: 1.02rem;
+  margin: 1.5rem 0 0.4rem;
+}
+
+.legal-body p,
+.legal-body li {
+  color: var(--ink);
+}
+
+.legal-body p {
+  margin: 0 0 0.9rem;
+}
+
+.legal-body ul,
+.legal-body ol {
+  margin: 0 0 1.1rem;
+  padding-left: 1.35rem;
+}
+
+.legal-body li {
+  margin-bottom: 0.4rem;
+}
+
+.legal-body a {
+  color: var(--accent);
+}
+
+.legal-body code {
+  font-size: 0.88em;
+}
+
+.legal-body hr {
+  border: 0;
+  border-top: 1px solid var(--rule);
+  margin: 2rem 0;
+}
+
+.legal-lead {
+  color: var(--ink-soft);
+  font-size: 0.95rem;
+  margin-bottom: 1.75rem !important;
+}
+
+/* Оглавление документов на /legal. */
+.legal-index {
+  list-style: none;
+  margin: 0 0 1rem !important;
+  padding: 0 !important;
+}
+
+.legal-index li {
+  margin-bottom: 1.35rem;
+}
+
+.legal-index > li > a {
+  font-family: 'Manrope', ui-sans-serif, system-ui, sans-serif;
+  font-weight: 600;
+}
+
+.legal-index p {
+  margin: 0.2rem 0 0;
+  color: var(--ink-soft);
+  font-size: 0.92rem;
+}
+
+/* Таблицы «цель — данные — основание» и «данные — срок». На телефоне такая таблица не
+   ужимается в колонку без потери смысла (строка читается только целиком), поэтому она
+   прокручивается вбок внутри своей обёртки, а страница — нет. */
+.legal-table {
+  display: block;
+  overflow-x: auto;
+  width: 100%;
+  border-collapse: collapse;
+  margin: 0 0 1.4rem;
+  font-size: 0.9rem;
+}
+
+.legal-table th,
+.legal-table td {
+  border: 1px solid var(--rule);
+  padding: 0.5rem 0.65rem;
+  text-align: left;
+  vertical-align: top;
+  min-width: 8rem;
+}
+
+.legal-table th {
+  background: var(--accent-soft);
+  font-weight: 600;
+}
+
+/* Реквизиты: подпись слева, значение справа, на телефоне — друг под другом. */
+.legal-facts {
+  display: grid;
+  grid-template-columns: minmax(9rem, auto) 1fr;
+  gap: 0.35rem 1rem;
+  margin: 0 0 1.4rem;
+  font-size: 0.95rem;
+}
+
+.legal-facts dt {
+  color: var(--ink-soft);
+}
+
+.legal-facts dd {
+  margin: 0;
+}
+
+.legal-foot {
+  margin-top: 3rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--rule);
+  color: var(--ink-soft);
+  font-size: 0.85rem;
+  line-height: 1.7;
+}
+
+.legal-foot p {
+  margin: 0 0 0.5rem;
+}
+
+.legal-foot ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem 1.1rem;
+  list-style: none;
+  margin: 0 0 0.6rem;
+  padding: 0;
+}
+
+.legal-foot a {
+  color: var(--ink-soft);
+  text-decoration: underline;
+}
+
+/* Ссылки на документы под формой входа и в подвале обзора. */
+.legal-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem 1rem;
+  list-style: none;
+  margin: 1.25rem 0 0;
+  padding: 0;
+  font-size: 0.85rem;
+}
+
+.legal-links a {
+  color: var(--ink-faint);
+}
+
+/* Под формой входа документы идут в две строки по два. Сетка, а не перенос флексом:
+   самой длинной паре названий нужно около 29rem, колонка формы — 26rem, и вписаться в неё
+   они не могут ни при каком переносе — каждое встаёт на свою строку, все четыре столбиком.
+   Поэтому список выходит за колонку: `margin-left: 50%` ставит его левый край в центр
+   колонки, сдвиг на половину собственной ширины возвращает туда же его центр. Центры
+   колонки и страницы совпадают — `.auth` центрирована в `<body>` через `margin: auto`.
+   Колонки `auto` (а не `1fr`) — чтобы название никогда не переносилось внутри себя: ширину
+   задаёт текст, а `justify-content: center` держит пару по центру. Запас в 2.5rem у `100vw`
+   — под полосу прокрутки: она входит в `100vw`, но не в видимую ширину, и без запаса список
+   сам породил бы горизонтальную прокрутку. `.auth` шире делать нельзя — по её ширине
+   считаются поля формы, и класс общий с /invite и /join. */
+.auth .legal-links {
+  display: grid;
+  grid-template-columns: repeat(2, auto);
+  justify-content: center;
+  gap: 0.4rem 1.5rem;
+  width: 30rem;
+  max-width: calc(100vw - 2.5rem);
+  margin-left: 50%;
+  transform: translateX(-50%);
+}
+
+@media (max-width: 34rem) {
+  .legal-facts {
+    grid-template-columns: 1fr;
+    gap: 0 0;
+  }
+
+  .legal-facts dd {
+    margin-bottom: 0.7rem;
+  }
+
+  /* Ниже 34rem пара названий в строку уже не влезает даже с выходом за колонку, и колонки
+     `auto` начали бы переносить текст внутри названия. Столбик читается лучше. */
+  .auth .legal-links {
+    grid-template-columns: auto;
+  }
+}
+
+/* Две галочки под формой активации приглашения (InviteForm.tsx). Не `.field.checkbox`:
+   у той `align-items: center`, а здесь подпись в две-три строки со ссылками, и квадратик
+   должен стоять у ПЕРВОЙ строки, а не посередине абзаца. */
+.consent {
+  display: grid;
+  gap: 0.7rem;
+  margin: 0 0 1.5rem;
+}
+
+.consent label {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.55rem;
+  color: var(--ink-soft);
+  font-size: 0.88rem;
+  line-height: 1.55;
+  cursor: pointer;
+}
+
+.consent input {
+  flex: none;
+  width: auto;
+  /* Выравнивание по первой строке подписи: половина её высоты минус половина квадратика. */
+  margin: 0.3rem 0 0;
+}
+
+.consent a {
+  color: var(--accent);
+}
+
+/* Словарь мнемоники владельца (/mnemonics, 2026-09-22). Колонка шире обычной .toc: подсказки —
+ * фразы, а не заголовки, и в узкой колонке по две строки на каждую. */
+main.toc.mn-dict {
+  max-width: 48rem;
+}
+
+.mn-search {
+  margin: 1rem 0 0.75rem;
+}
+
+.mn-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  margin-bottom: 1rem;
+}
+
+.mn-controls .range-switch {
+  margin: 0;
+}
+
+.mn-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.mn-row {
+  padding: 1rem 0;
+  border-bottom: 1px solid var(--rule);
+}
+
+.mn-row-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.25rem 1rem;
+}
+
+.mn-word {
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: 1.15rem;
+  color: var(--ink);
+}
+
+.mn-meta {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.9rem;
+  color: var(--ink-faint);
+  font-size: 0.85rem;
+}
+
+.mn-count {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+/* Дизлайки — то, ради чего словарь открывают: ненулевой счёт окрашен. */
+.mn-count.down.hot {
+  color: var(--danger);
+  font-weight: 600;
+}
+
+.mn-text {
+  margin: 0.4rem 0 0;
+  color: var(--ink-soft);
+  line-height: 1.6;
+}
+
+.mn-text.none {
+  color: var(--ink-faint);
+  font-style: italic;
+}
+
+.mn-text.pending {
+  opacity: 0.55;
+}
+
+.mn-draft {
+  margin-top: 0.75rem;
+  padding: 0.6rem 0.8rem;
+  border-left: 3px solid var(--accent);
+  background: var(--surface);
+}
+
+.mn-draft-label {
+  color: var(--ink-faint);
+  font-size: 0.78rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.mn-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.6rem;
+}
+
+.mn-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  margin-top: 0.5rem;
+}
+
+/* Действия над строкой — тихие ссылки-кнопки: строк десятки, и ряд рамок под каждой
+ * превратил бы словарь в панель управления. */
+.mn-tool {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.2rem 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  font-size: 0.88rem;
+  cursor: pointer;
+}
+
+.mn-tool:disabled {
+  color: var(--ink-faint);
+  cursor: default;
+}
+
+.mn-tool .spin {
+  animation: mnemonic-spin 1s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mn-tool .spin {
+    animation: none;
+  }
+}
+
+.mn-edit textarea {
+  width: 100%;
+  margin-top: 0.5rem;
+  padding: 0.5rem 0.6rem;
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  line-height: 1.5;
+  resize: vertical;
+}
+
+/* Варианты-английские слова в «Антонимах» (2026-09-22): книжной гарнитурой, как само слово
+ * наверху карточки, — это английский текст, а не подпись интерфейса. */
+.quiz-option .quiz-en {
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: 1.05rem;
+}
+
+/* Кабинет репетитора и показ урока */
+.tutor-auth { max-width: 36rem; padding-top: clamp(2rem, 9vh, 6rem); }
+.tutor-auth > p { margin-block: 0.9rem; line-height: 1.6; }
+.tutor-form { display: grid; gap: 0.85rem; margin-block: 1rem 1.5rem; justify-items: start; }
+.tutor-form label, .tutor-invite label { display: grid; gap: 0.3rem; width: 100%; }
+.tutor-form label.tutor-check { display: flex; gap: 0.65rem; align-items: baseline; }
+.tutor-form label.tutor-check input { width: auto; }
+.tutor-form input:not([type="checkbox"]), .tutor-invite input {
+  width: 100%; padding: 0.65rem 0.75rem; border: 1px solid var(--rule);
+  background: var(--paper); color: inherit; border-radius: 0.45rem; font: inherit;
+}
+.tutor-form a, .tutor-auth a { text-decoration: underline; }
+.tutor-form [role="alert"], .tutor-students [role="alert"], .mirror-observer [role="alert"] { color: var(--danger); }
+.tutor-invite {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem;
+  margin-block: 1rem; padding: 1rem; border: 1px solid var(--rule); border-radius: 0.6rem;
+}
+.tutor-invite label { flex: 1 1 100%; }
+.tutor-student-list { margin-block: 1rem; }
+.tutor-student-list li, .tutor-student-words li {
+  display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.6rem;
+  padding: 0.75rem 0; border-bottom: 1px solid var(--rule);
+}
+.tutor-student-list li > div { display: grid; }
+.tutor-student-list a { text-decoration: underline; }
+.tutor-observe { margin-block: 1rem; }
+.tutor-student-words li > span:first-of-type { flex: 1; min-width: 9rem; }
+
+.student-mirror-notice {
+  position: fixed; z-index: 60; top: max(0.55rem, env(safe-area-inset-top)); right: 0.55rem;
+  max-width: min(24rem, calc(100vw - 1.1rem)); padding: 0.75rem 0.9rem;
+  border: 1px solid var(--rule); border-radius: 0.65rem; background: var(--paper);
+  box-shadow: 0 0.25rem 1rem #0003; color: var(--ink);
+}
+.student-mirror-notice.is-active {
+  top: auto; bottom: max(0.55rem, env(safe-area-inset-bottom));
+  display: flex; align-items: center; gap: 0.5rem; padding: 0.4rem 0.6rem;
+}
+.student-mirror-notice.is-active p { margin: 0; }
+body:has(.student-mirror-notice.is-active) { padding-bottom: 4rem; }
+@media (max-width: 700px) {
+  body:has(.chapter-head .bar) .student-mirror-notice.is-active {
+    bottom: calc(max(0.55rem, env(safe-area-inset-bottom)) + var(--bar-height));
+  }
+}
+.student-mirror-notice p { margin: 0 0 0.4rem; }
+.student-mirror-notice button + button { margin-left: 0.5rem; }
+.mirror-observer { max-width: 78rem; margin: 0 auto; padding: clamp(1rem, 4vw, 3rem); }
+.mirror-observer-head {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem;
+  margin-bottom: 1rem;
+}
+.mirror-observer-head h1 { margin: 0; font-size: 1.6rem; }
+.mirror-layout { display: flex; gap: 1rem; align-items: flex-start; }
+.mirror-viewport {
+  flex: 1 1 auto; min-width: 0; isolation: isolate; contain: paint; overflow-wrap: anywhere;
+  border: 1px solid var(--rule); border-radius: 0.65rem; background: var(--paper); color: var(--ink);
+  min-height: 11rem; padding-bottom: 0.75rem;
+}
+.mirror-viewport .analysis-panel, .mirror-viewport .bar, .mirror-viewport .grammar-side,
+.mirror-viewport .reading-settings-panel {
+  position: static; margin: 0.75rem; inset: auto; width: auto; max-height: none; transform: none;
+}
+.mirror-viewport .reading { padding-top: 0.75rem; min-height: 0; }
+.mirror-answer {
+  flex: 0 1 21rem; padding: 1rem; border: 1px solid var(--rule); border-radius: 0.65rem;
+  overflow-wrap: anywhere;
+}
+.mirror-answer h2 { margin: 0 0 0.6rem; font-size: 1rem; font-weight: 700; }
+.mirror-answer li + li, .mirror-answer p + ul, .mirror-answer ul + p { margin-top: 0.45rem; }
+.mirror-answer .cloze strong { color: var(--right); }
+:root { --mirror-theme: light; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --mirror-theme: dark; } }
+[data-theme="dark"] { --mirror-theme: dark; }
+[data-theme="light"] { --mirror-theme: light; }
+@media (max-width: 700px) {
+  .mirror-layout { flex-direction: column-reverse; align-items: stretch; }
+  .mirror-answer { flex-basis: auto; }
+}

@@ -1,0 +1,44 @@
+{
+  "name": "aiwmc-tutor",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev --hostname localhost --port 3005",
+    "build": "next build",
+    "start": "next start --hostname localhost --port 3005",
+    "lint": "eslint",
+    "extract": "node scripts/extract.mjs",
+    "dict": "node scripts/dict.mjs",
+    "test-epub": "node scripts/make-test-epub.mjs",
+    "predev": "npm run setup",
+    "prestart": "npm run setup",
+    "setup": "node scripts/setup-local.mjs",
+    "typecheck": "next typegen && tsc --noEmit",
+    "test": "node --test \"scripts/*.test.mjs\"",
+    "test:e2e": "node scripts/run-e2e.mjs",
+    "check": "npm run lint && npm run typecheck && npm test && npm run test:e2e"
+  },
+  "dependencies": {
+    "fflate": "^0.8.3",
+    "next": "16.3.1",
+    "node-html-parser": "^9.0.1",
+    "react": "19.2.8",
+    "react-dom": "19.2.8",
+    "ts-fsrs": "^5.4.1",
+    "wink-lemmatizer": "^3.0.4"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65.1",
+    "@tailwindcss/postcss": "^4",
+    "@types/node": "^24.13.3",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "eslint": "^9",
+    "eslint-config-next": "16.3.1",
+    "tailwindcss": "^4",
+    "typescript": "^5"
+  },
+  "engines": {
+    "node": ">=24"
+  }
+}
