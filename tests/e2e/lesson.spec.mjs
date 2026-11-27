@@ -153,7 +153,7 @@ test('Урок от приглашения до завершения зерка�
       }
       const enter = tutor.getByRole('button', { name: 'На весь экран' });
       const exit = tutor.getByRole('button', { name: 'Выйти из полноэкранного режима' });
-      const fullscreen = tutor.locator('.mirror-observer:fullscreen');
+      const fullscreen = tutor.locator('.mirror-screen:fullscreen');
       await expect.poll(translationAlignment).toBeLessThan(1);
       await enter.click();
       await expect(fullscreen).toBeVisible();

@@ -105,7 +105,7 @@
   }
 }
 
-:root[data-theme="dark"], .mirror-viewport[data-theme="dark"] {
+:root[data-theme="dark"], .mirror-screen[data-theme="dark"] {
   --paper: #2b2723;
   --ink: #ece6da;
   --ink-soft: #b4aa9a;
@@ -6996,10 +6996,6 @@ body:has(.student-mirror-notice.is-active) { padding-bottom: 4rem; }
 .student-mirror-notice p { margin: 0 0 0.4rem; }
 .student-mirror-notice button + button { margin-left: 0.5rem; }
 .mirror-observer { max-width: 78rem; margin: 0 auto; padding: clamp(1rem, 4vw, 3rem); }
-.mirror-observer:fullscreen {
-  max-width: none; overflow: auto; scrollbar-gutter: stable both-edges;
-  background: var(--paper); color: var(--ink);
-}
 .mirror-observer-head {
   display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem;
   margin-bottom: 1rem;
@@ -7007,8 +7003,22 @@ body:has(.student-mirror-notice.is-active) { padding-bottom: 4rem; }
 .mirror-observer-head h1 { margin: 0; font-size: 1.6rem; }
 .mirror-observer-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
 .mirror-layout { display: flex; gap: 1rem; align-items: flex-start; }
+.mirror-layout[hidden] { display: none; }
+.mirror-screen { flex: 1 1 auto; min-width: 0; }
+.mirror-screen:fullscreen {
+  overflow: auto; scrollbar-gutter: stable both-edges;
+  background: var(--paper); color: var(--ink);
+}
+.mirror-screen:fullscreen .mirror-viewport {
+  min-height: 100%; border: 0; border-radius: 0;
+}
+.mirror-screen-status { padding: 1rem; }
+.mirror-screen .mirror-fullscreen-exit {
+  position: fixed; z-index: 1; right: 1rem; bottom: 1rem;
+  background: var(--paper);
+}
 .mirror-viewport {
-  flex: 1 1 auto; min-width: 0; isolation: isolate; contain: paint; overflow-wrap: anywhere;
+  isolation: isolate; contain: paint; overflow-wrap: anywhere;
   border: 1px solid var(--rule); border-radius: 0.65rem; background: var(--paper); color: var(--ink);
   min-height: 11rem; padding-bottom: 0.75rem;
 }
