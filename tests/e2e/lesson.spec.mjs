@@ -102,10 +102,14 @@ test('Урок от приглашения до завершения зерка�
 
       const chapterId = new URL(student.url()).pathname.split('/').at(-1);
       expect((await tutor.request.get(`/api/books/${bookId}/chapters/${chapterId}`)).status()).toBe(404);
-      const disabledAi = await json(await studentContext.request.post('/api/sentence-analysis', {
-        headers, data: { sentence: 'This sentence awaits analysis.' },
-      }), 502);
-      expect(disabledAi.error).toMatch(/ИИ ещё не настроен/);
+      await student.getByRole('button', { name: 'Разбор предложения (ИИ)' }).click();
+      await expect(student.locator('.analysis-result')).toHaveText('Тестовый разбор №1');
+      const data = { sentence: await student.locator('.analysis-sentence').innerText() };
+      const cached = await json(await studentContext.request.post('/api/sentence-analysis', { headers, data }), 200);
+      expect(cached.analysis).toBe('Тестовый разбор №1');
+      const isolated = await json(await otherContext.request.post('/api/sentence-analysis', { headers, data }), 200);
+      expect(isolated.analysis).toBe('Тестовый разбор №2');
+      await student.getByRole('button', { name: 'Закрыть', exact: true }).click();
     });
 
     await test.step('Зеркало появляется после согласия в выбранной вкладке', async () => {
@@ -149,7 +153,7 @@ test('Урок от приглашения до завершения зерка�
       }
       const enter = tutor.getByRole('button', { name: 'На весь экран' });
       const exit = tutor.getByRole('button', { name: 'Выйти из полноэкранного режима' });
-      const fullscreen = tutor.locator('.mirror-observer:fullscreen');
+      const fullscreen = tutor.locator('.mirror-screen:fullscreen');
       await expect.poll(translationAlignment).toBeLessThan(1);
       await enter.click();
       await expect(fullscreen).toBeVisible();
