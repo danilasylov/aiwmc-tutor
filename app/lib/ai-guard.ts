@@ -8,11 +8,11 @@ export interface AiRefusal {
   code?: 'rate' | 'quota';
 }
 
-export function checkAiSpend(user: User, quotaError: string | null): AiRefusal | null {
+export function checkAiSpend(user: User, quotaError: string | null, usesPaidProvider = true): AiRefusal | null {
   if (quotaError !== null && getAiQuota(user.id).remaining <= 0) {
     return { status: 429, error: quotaError, code: 'quota' };
   }
-  if (isBudgetExhausted()) {
+  if (usesPaidProvider && isBudgetExhausted()) {
     return { status: 503, error: 'ИИ временно недоступен: исчерпан общий месячный бюджет' };
   }
   if (tooSoon(user.id)) {

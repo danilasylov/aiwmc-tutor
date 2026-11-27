@@ -2,6 +2,7 @@ import { callAiEngine } from './ai-engine';
 import { firstJsonValue } from './ai-json';
 import { checkAiSpend } from './ai-guard';
 import { recordAiUsage } from './ai-usage';
+import { publicAiWords } from './ai-vocabulary.mjs';
 import { clozeSegments, EXAMPLES_BATCH } from './cloze';
 import { all, run } from './db';
 import type { User } from './auth';
@@ -10,8 +11,7 @@ import type { User } from './auth';
  * Предложения для режима «пропуск в предложении» (2026-09-11). До этого упражнение строилось
  * на фразе из книги, в которой слово сохранили; владелец попросил вместо неё простое
  * предложение, составленное под само слово, — но в том же значении, в каком слово встретилось.
- * Поэтому фраза из книги (saved_words.sentence) по-прежнему собирается при чтении, но в
- * упражнение не попадает: она уходит ИИ как указание на значение, и только.
+ * Фраза из книги остаётся в приложении. Модель получает только словарную форму задания.
  *
  * Решения, которые из кода не видны:
  *   — пачка слов за одно обращение, и одно обращение — одна единица той же квоты, что у
@@ -20,9 +20,6 @@ import type { User } from './auth';
  *   — ответ ИИ не принимается на веру. Предложение без слова ровно в сохранённой форме
  *     отбрасывается — пропуск закрывает именно её (cloze.ts), и без неё упражнение свелось бы
  *     к переводу. Такое слово не записывается и получит новую попытку в следующий заход;
- *   — наружу, на движок за пределами РФ, уходят слово, его переводы и часть речи из словаря и
- *     фраза из книги — без идентификатора пользователя, как и у разбора предложений. Политика
- *     конфиденциальности (раздел 7.1) говорит об этом прямо.
  */
 
 // Та же модель, что у разбора предложений (app/api/sentence-analysis/route.ts).
@@ -36,14 +33,11 @@ const MAX_HINT_CHARS = 60;
 const SYSTEM_PROMPT =
   'Ты составляешь упражнения для человека, который учит английский по художественным книгам. ' +
   'На входе JSON-массив слов. У каждого: id; word — слово ровно в той форме, в какой оно ' +
-  'встретилось; base — начальная форма, если отличается; pos — часть речи по словарю; ' +
-  'dictionary — переводы из словаря, они бывают неточными и не всегда относятся к нужному ' +
-  'значению; context — предложение из книги, где слово встретилось (может отсутствовать). ' +
+  'встретилось. ' +
   'Для каждого слова придумай одно новое короткое предложение на английском уровня A2–B1, ' +
-  '6–12 слов, в котором слово употреблено в том же значении, что в context, а если context ' +
-  'нет — в самом употребительном значении. Правила: слово стоит в предложении ровно в форме ' +
-  'word (регистр не важен) и встречается один раз; не пересказывай context и не бери из книги ' +
-  'имена, места и события; из предложения должно быть понятно значение слова. hint — перевод ' +
+  '6–12 слов, в котором слово употреблено в самом распространённом значении. Правила: слово ' +
+  'стоит в предложении ровно в форме word (регистр не важен) и встречается один раз. ' +
+  'Из предложения должно быть понятно значение слова. hint — перевод ' +
   'слова на русский именно в этом значении, одно-три слова. Ответь только JSON-массивом вида ' +
   '[{"id":1,"sentence":"...","hint":"..."}] — без пояснений и без markdown.';
 
@@ -71,7 +65,7 @@ export async function generateExamples(user: User, requested: string[]): Promise
   if (keys.length === 0) return { ok: true, examples: {}, failed: [] };
 
   const rows = all(
-    `SELECT word, display, base, pos, translations, sentence, example, example_hint
+    `SELECT word, display, sentence, example, example_hint
        FROM saved_words WHERE user_id = ? AND word IN (${keys.map(() => '?').join(', ')})`,
     user.id,
     ...keys
@@ -87,6 +81,12 @@ export async function generateExamples(user: User, requested: string[]): Promise
   const missing = rows.filter((row) => !examples[String(row.word)]);
   const failedFrom = () => keys.filter((k) => !examples[k]);
   if (missing.length === 0) return { ok: true, examples, failed: failedFrom() };
+  const publicWords = publicAiWords(missing.map((row) => String(row.display || row.word)));
+  const eligible = missing.flatMap((row, index) => {
+    const word = publicWords[index];
+    return word ? [{ row, word }] : [];
+  });
+  if (eligible.length === 0) return { ok: true, examples, failed: failedFrom() };
 
   // Ограничители зовутся здесь, а не в начале: выше могло оказаться, что все предложения уже
   // есть в базе, и тогда обращения к модели не будет — а checkAiSpend его отмечает (ai-guard.ts).
@@ -96,14 +96,7 @@ export async function generateExamples(user: User, requested: string[]): Promise
   );
   if (refusal) return { ok: false, ...refusal };
 
-  const items = missing.map((row, i) => ({
-    id: i + 1,
-    word: String(row.display || row.word),
-    ...(row.base ? { base: String(row.base) } : {}),
-    ...(row.pos ? { pos: String(row.pos) } : {}),
-    dictionary: parseTranslations(row.translations),
-    ...(row.sentence ? { context: String(row.sentence) } : {}),
-  }));
+  const items = eligible.map(({ word }, i) => ({ id: i + 1, word }));
 
   const result = await callAiEngine({
     sentence: JSON.stringify(items),
@@ -122,7 +115,7 @@ export async function generateExamples(user: User, requested: string[]): Promise
   }
 
   for (const item of answer) {
-    const row = missing[item.id - 1];
+    const row = eligible[item.id - 1]?.row;
     if (!row) continue;
     const key = String(row.word);
     if (examples[key]) continue;
@@ -143,15 +136,6 @@ export async function generateExamples(user: User, requested: string[]): Promise
   }
 
   return { ok: true, examples, failed: failedFrom() };
-}
-
-function parseTranslations(raw: unknown): string[] {
-  try {
-    const value = JSON.parse(String(raw));
-    return Array.isArray(value) ? value.filter((t): t is string => typeof t === 'string').slice(0, 5) : [];
-  } catch {
-    return [];
-  }
 }
 
 /** Модель иногда оборачивает JSON в ```json … ``` вопреки просьбе — берём сам массив

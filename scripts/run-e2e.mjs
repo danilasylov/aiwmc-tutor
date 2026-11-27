@@ -4,6 +4,7 @@ import { once } from 'node:events';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import { createServer } from 'node:net';
+import { createServer as createHttpServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { basename, join } from 'node:path';
 import { createInterface } from 'node:readline';
@@ -107,15 +108,39 @@ const env = {
 };
 
 let app;
+let inference;
 try {
   createDictionary(env.WIKDICT_PATH);
   await runNode([join(ROOT, 'scripts/make-test-epub.mjs'), epub], env);
   await runNode([nextCli, 'build'], env);
 
   cancellation.signal.throwIfAborted();
+  let analyses = 0;
+  inference = createHttpServer(async (request, response) => {
+    try {
+      if (request.method !== 'POST' || request.url !== '/v1/chat/completions' || request.headers.authorization) {
+        throw Error('Неверные параметры локального запроса');
+      }
+      let raw = '';
+      for await (const chunk of request) raw += chunk;
+      const { messages, model } = JSON.parse(raw);
+      const input = JSON.parse(messages.at(-1).content);
+      if (model !== 'lifetutor-local' || Object.keys(input).join() !== 'sentence' || !input.sentence.includes('morning')) {
+        throw Error('Неверная нагрузка локального запроса');
+      }
+      response.setHeader('Content-Type', 'application/json');
+      response.end(JSON.stringify({ choices: [{ finish_reason: 'stop', message: {
+        content: 'Тестовый разбор №' + (++analyses),
+      } }] }));
+    } catch {
+      response.writeHead(400).end();
+    }
+  });
+  inference.listen(0, HOST);
+  await once(inference, 'listening');
   const port = await freePort();
   const origin = `http://${HOST}:${port}`;
-  app = startApp(port, { ...env, ADMIN_LOGIN: 'tutor', APP_URL: origin });
+  app = startApp(port, { ...env, ADMIN_LOGIN: 'tutor', APP_URL: origin, LOCAL_AI_URL: `http://${HOST}:${inference.address().port}` });
   const invite = await app.ready(origin);
   await runNode([require.resolve('@playwright/test/cli'), 'test'], {
     ...env,
@@ -129,5 +154,6 @@ try {
   process.exitCode = 1;
 } finally {
   await app?.stop();
+  if (inference) await new Promise((resolve) => inference.close(resolve));
   await rm(scratch, { recursive: true, force: true, maxRetries: 3 });
 }

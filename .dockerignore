@@ -1,0 +1,17 @@
+**
+!package.json
+!package-lock.json
+!next.config.ts
+!tsconfig.json
+!postcss.config.mjs
+!instrumentation.ts
+!proxy.ts
+!app/
+!app/**
+!public/
+!public/**
+!scripts/
+!scripts/**
+!library/
+!library/**
+public/data/

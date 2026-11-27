@@ -2,6 +2,7 @@ import { callAiEngine } from './ai-engine';
 import { firstJsonValue } from './ai-json';
 import { checkAiSpend } from './ai-guard';
 import { recordAiUsage } from './ai-usage';
+import { publicAiWords } from './ai-vocabulary.mjs';
 import { all, one, run, tx } from './db';
 import { isObscene } from './profanity.mjs';
 import { cleanPos, cleanUsual } from './usual-translation';
@@ -29,8 +30,7 @@ import type { User } from './auth';
  *   — ответ модели не принимается на веру: cleanUsual отбрасывает не-кириллицу, грамматические
  *     пометки («вспом. гл.») и повторы, isObscene — брань. Не осталось ни одного перевода —
  *     слово не трогаем, а не оставляем пустым;
- *   — наружу уходит то же, что для мнемоники: слово, начальная форма, часть речи и переводы по
- *     словарю, фраза из книги. Без идентификатора пользователя (политика, раздел 7.1).
+ *   — провайдер получает только проверенные словарные статьи и номера внутри запроса.
  */
 
 // Та же лёгкая модель, что везде (CLAUDE.md, «Модели не меняем»).
@@ -41,13 +41,9 @@ const MAX_TOKENS = 1500;
 
 const SYSTEM_PROMPT =
   'Ты — англо-русский словарь для человека, который учит английский по художественным книгам. ' +
-  'На входе JSON-массив слов. У каждого: id; word — слово; base — начальная форма, если ' +
-  'отличается; pos — часть речи по словарю; dictionary — переводы из словаря, они бывают ' +
-  'неточными, в редком или чужом значении, а бывают и пустыми; context — предложение из книги, ' +
-  'где слово встретилось (может отсутствовать). Для каждого слова дай от одного до четырёх ' +
-  'самых употребительных переводов на русский, первым — самый частый. Если есть context, ' +
-  'первым поставь перевод в том значении, в каком слово стоит в context. Если dictionary уже ' +
-  'хорош — можно повторить его. Переводы — слова или короткие сочетания, без пояснений в ' +
+  'На входе JSON-массив слов с полями id и word. Для каждого слова дай от одного до четырёх ' +
+  'самых употребительных переводов на русский, первым — самый частый. ' +
+  'Переводы — слова или короткие сочетания, без пояснений в ' +
   'скобках, без грамматических пометок и сокращений с точкой; глагол — инфинитивом, ' +
   'существительное — в именительном падеже, фразовый глагол — одним глаголом или сочетанием. ' +
   'pos — часть речи в этом значении, ровно одна из: сущ., гл., прил., нареч., мест., предл., ' +
@@ -79,7 +75,7 @@ export async function refreshTranslations(user: User, requested: string[]): Prom
   if (keys.length === 0) return { ok: true, updated: {}, failed: [] };
 
   const found = all(
-    `SELECT word, display, base, pos, translations, sentence, translation_choice
+    `SELECT word, display, base, pos, translations, translation_choice
        FROM saved_words
       WHERE user_id = ? AND word IN (${keys.map(() => '?').join(', ')})`,
     user.id,
@@ -113,8 +109,14 @@ export async function refreshTranslations(user: User, requested: string[]): Prom
     updated[key] = { r, p, to: base };
   }
 
-  const rows = found.filter((row) => row.translation_choice == null);
-  if (rows.length === 0) return { ok: true, updated, failed: keys.filter((k) => !updated[k]) };
+  const pending = found.filter((row) => row.translation_choice == null);
+  if (pending.length === 0) return { ok: true, updated, failed: keys.filter((k) => !updated[k]) };
+  const publicWords = publicAiWords(pending.map((row) => String(row.display || row.word)));
+  const eligible = pending.flatMap((row, index) => {
+    const word = publicWords[index];
+    return word ? [{ row, word }] : [];
+  });
+  if (eligible.length === 0) return { ok: true, updated, failed: keys.filter((k) => !updated[k]) };
 
   // Квоту не тратит и не проверяет (владелец, 2026-09-23): актуализация — разовая уборка
   // словаря, а не разбор, и отнимать у человека разборы за то, что словарь ошибся, нечестно.
@@ -122,14 +124,7 @@ export async function refreshTranslations(user: User, requested: string[]): Prom
   const refusal = checkAiSpend(user, null);
   if (refusal) return { ok: false, ...refusal };
 
-  const items = rows.map((row, i) => ({
-    id: i + 1,
-    word: String(row.display || row.word),
-    ...(row.base ? { base: String(row.base) } : {}),
-    ...(row.pos ? { pos: String(row.pos) } : {}),
-    dictionary: parseTranslations(row.translations),
-    ...(row.sentence ? { context: String(row.sentence) } : {}),
-  }));
+  const items = eligible.map(({ word }, i) => ({ id: i + 1, word }));
 
   const result = await callAiEngine({
     sentence: JSON.stringify(items),
@@ -140,16 +135,16 @@ export async function refreshTranslations(user: User, requested: string[]): Prom
   if (!result.ok) {
     return { ok: false, status: 502, error: 'Не получилось обновить переводы — сервис ИИ сейчас недоступен' };
   }
-  recordAiUsage(user.id, `translations:${rows.map((row) => String(row.word)).join('|')}`, false, result.usage, false);
+  recordAiUsage(user.id, `translations:${items.map((item) => item.word).join('|')}`, false, result.usage, false);
 
   const answer = parseAnswer(result.analysis);
   if (answer.length === 0) {
-    console.warn('[translations] ответ модели не разобрался:', JSON.stringify(result.analysis));
+    console.warn('[translations] ответ модели не разобрался');
     return { ok: false, status: 502, error: 'ИИ ответил не в том виде — попробуйте ещё раз' };
   }
 
   for (const item of answer) {
-    const row = rows[item.id - 1];
+    const row = eligible[item.id - 1]?.row;
     if (!row) continue;
     const key = String(row.word);
     if (updated[key]) continue;

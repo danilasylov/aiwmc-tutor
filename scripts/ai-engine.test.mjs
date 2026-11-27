@@ -4,22 +4,84 @@ import { createRequire } from 'node:module';
 import { test } from 'node:test';
 import vm from 'node:vm';
 import ts from 'typescript';
+import { DatabaseSync } from 'node:sqlite';
+import { publicAiWords } from '../app/lib/ai-vocabulary.mjs';
 
 const require = createRequire(import.meta.url);
 const body = { sentence: 'Hello.', systemPrompt: 'Translate.', model: 'legacy-model', maxTokens: 500 };
 const answer = { choices: [{ message: { content: 'Привет.' } }] };
 
-function load(file, env, fetch, clock = Date) {
+function load(file, env, fetch, clock = Date, dependencies = {}) {
   const source = readFileSync(new URL(file, import.meta.url), 'utf8');
   const { outputText } = ts.transpileModule(source, {
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
   });
   const exports = {};
   vm.runInNewContext(outputText, {
-    exports, require, process: { env }, Date: clock, fetch, URL, Response, Request, Buffer, AbortSignal, TextDecoder, console: { warn() {} },
+    exports, require: (id) => dependencies[id] ?? require(id), process: { env }, Date: clock,
+    fetch, URL, Response, Request, Buffer, AbortSignal, TextDecoder, console: { warn() {} },
   });
   return exports;
 }
+
+test('AI exercises send only public vocabulary, including when saved rows contain personal data', async () => {
+  const calls = [];
+  const row = {
+    word: 'apple', display: 'apple', base: 'private@example.test', pos: 'Private Name',
+    translations: '["personal translation"]', sentence: 'My email is private@example.test.',
+  };
+  const rejected = { ...row, word: 'private@example.test', display: 'private@example.test' };
+  const user = { id: 'private-account', login: 'private-login' };
+  const deps = {
+    './ai-engine': { callAiEngine: async (request) => { calls.push(request); return { ok: false }; } },
+    './ai-guard': { checkAiSpend: () => null },
+    './ai-usage': {}, './ai-json': {}, './usual-translation': {},
+    './cloze': { EXAMPLES_BATCH: 8 }, './profanity.mjs': { censorTranslations: (values) => values },
+    './db': {
+      all: () => [rejected, row],
+      one: (sql, _, word) => sql.includes('FROM saved_words') ? (word === row.word ? row : rejected) : null,
+    },
+    './ai-vocabulary.mjs': {
+      publicAiWords: (words) => publicAiWords(words, () => {
+        const db = new DatabaseSync(':memory:');
+        db.exec(`CREATE TABLE translation (written_rep TEXT, lexentry TEXT, is_good INTEGER);
+                 INSERT INTO translation VALUES ('apple', 'eng/apple__Noun__1', 1);`);
+        return db;
+      }),
+    },
+  };
+  const read = (name) => load(`../app/lib/${name}.ts`, {}, null, Date, deps);
+  await read('examples').generateExamples(user, [rejected.word, row.word]);
+  await read('translations-refresh').refreshTranslations(user, [rejected.word, row.word]);
+  const { generateMnemonic } = read('mnemonics');
+  await generateMnemonic(user, row.word);
+  assert.equal((await generateMnemonic(user, rejected.word)).status, 422);
+  assert.deepEqual(calls.map(({ sentence }) => JSON.parse(sentence)), [
+    [{ id: 1, word: 'apple' }], [{ id: 1, word: 'apple' }], { word: 'apple' },
+  ]);
+  assert.doesNotMatch(JSON.stringify(calls), /private|personal translation/i);
+});
+
+test('Dahl can switch models only when the primary model is at capacity', async () => {
+  for (const code of ['model_concurrency', 'parallel_key_limit']) {
+    const models = [];
+    const client = load('../app/lib/ai-engine.ts', {
+      DAHL_API_KEY: 'test-key', DAHL_MODEL: 'primary', DAHL_FALLBACK_MODEL: 'fallback',
+    }, async (url, options) => {
+      assert.equal(url, 'https://inference.dahl.global/v1/chat/completions');
+      models.push(JSON.parse(options.body).model);
+      return models.length === 1 ? Response.json({ error: { code } }, { status: 429 }) : Response.json(answer);
+    });
+    const result = await client.callAiEngine(body);
+    if (code === 'model_concurrency') {
+      assert.deepEqual(models, ['primary', 'fallback']);
+      assert.equal(result.model, 'fallback');
+    } else {
+      assert.deepEqual(models, ['primary']);
+      assert.equal(result.ok, false);
+    }
+  }
+});
 
 function engine(env = {}, response = answer) {
   const calls = [];

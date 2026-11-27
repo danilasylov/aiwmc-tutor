@@ -46,6 +46,8 @@ function relayConfig(): { url: string; secret: string } | null {
 export async function callAiEngine(req: EngineRequest): Promise<EngineResult> {
   const relay = relayConfig();
   const key = process.env.DAHL_API_KEY?.trim();
+  const model = process.env.DAHL_MODEL?.trim() || DEFAULT_DAHL_MODEL;
+  const fallbackModel = process.env.DAHL_FALLBACK_MODEL?.trim();
   if (!key && !relay) return { ok: false, error: 'ИИ ещё не настроен. Попросите администратора подключить провайдера.' };
   const deadline = Date.now() + 55_000;
   const skipDahl = Boolean(relay && (Date.now() < retryAt || probing));
@@ -54,7 +56,11 @@ export async function callAiEngine(req: EngineRequest): Promise<EngineResult> {
     if (isProbe) probing = true;
     let result: Attempt;
     try {
-      result = await callDahl(req, key, relay ? 20_000 : 55_000);
+      result = await callDahl(req, key, model, relay ? 20_000 : 55_000);
+      if (!result.ok && result.reason === 'model_concurrency' && fallbackModel && fallbackModel !== model) {
+        const reserve = relay ? 25_000 : 0;
+        result = await callDahl(req, key, fallbackModel, Math.max(1, Math.min(35_000, deadline - Date.now() - reserve)));
+      }
     } finally { if (isProbe) probing = false; }
     if (result.ok) {
       failures = 0;
@@ -70,24 +76,28 @@ export async function callAiEngine(req: EngineRequest): Promise<EngineResult> {
   return callRelay(req, relay, Math.max(1, Math.min(35_000, deadline - Date.now())));
 }
 
-async function callDahl(req: EngineRequest, key: string, timeout: number): Promise<Attempt> {
+async function callDahl(req: EngineRequest, key: string, model: string, timeout: number): Promise<Attempt> {
   try {
     const response = await fetch('https://inference.dahl.global/v1/chat/completions', {
       method: 'POST', redirect: 'error', signal: AbortSignal.timeout(timeout),
       headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        model: process.env.DAHL_MODEL?.trim() || DEFAULT_DAHL_MODEL,
+        model,
         max_tokens: req.maxTokens,
         chat_template_kwargs: { enable_thinking: false },
         temperature: temperatureOf(req.temperature),
         messages: [{ role: 'system', content: req.systemPrompt }, { role: 'user', content: req.sentence }],
       }),
     });
-    if (!response.ok) return {
-      ok: false, error: UNAVAILABLE, reason: `http_${response.status}`,
-      // 403 can be moderation; do not bypass it through another provider.
-      retryable: [401, 402, 408, 429].includes(response.status) || response.status >= 500,
-    };
+    if (!response.ok) {
+      const rateLimit = response.status === 429 ? await response.json().catch(() => null) : null;
+      return {
+        ok: false, error: UNAVAILABLE,
+        reason: rateLimit?.error?.code === 'model_concurrency' ? 'model_concurrency' : `http_${response.status}`,
+        // 403 can be moderation; do not bypass it through another provider.
+        retryable: [401, 402, 408, 429].includes(response.status) || response.status >= 500,
+      };
+    }
     const data = await response.json();
     const choice = data?.choices?.[0];
     if (choice?.finish_reason === 'content_filter') return { ok: false, error: UNAVAILABLE, retryable: false, reason: 'content_filter' };
@@ -95,7 +105,6 @@ async function callDahl(req: EngineRequest, key: string, timeout: number): Promi
     if (data?.error || choice?.error || choice?.finish_reason === 'error' || typeof analysis !== 'string' || !analysis.trim()) {
       return { ok: false, error: UNAVAILABLE, retryable: true, reason: 'invalid_response' };
     }
-    const model = process.env.DAHL_MODEL?.trim() || DEFAULT_DAHL_MODEL;
     return { ok: true, analysis, provider: 'dahl', model, usage: withSource(parseUsage(data.usage), 'dahl', model) };
   } catch {
     return { ok: false, error: UNAVAILABLE, retryable: true, reason: 'network_timeout_or_json' };

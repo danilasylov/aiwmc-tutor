@@ -29,28 +29,19 @@ export function getAiQuota(userId: string) {
   };
 }
 
-// --- кэш разборов (общий на всех пользователей) ------------------------------------------
-
-/** Нормализация перед хэшем: те же пробелы/регистр не должны давать разные записи кэша. */
+/** Нормализация записи в журнале расхода. */
 export function sentenceHash(sentence: string): string {
   return sha256(sentence.trim().toLowerCase().replace(/\s+/g, ' '));
 }
 
-export function getCachedAnalysis(sentence: string): string | null {
-  const row = one('SELECT analysis FROM analysis_cache WHERE sentence_hash = ?', sentenceHash(sentence));
+export function getCachedAnalysis(userId: string, sentence: string): string | null {
+  const row = one('SELECT analysis FROM private_analysis_cache WHERE user_id = ? AND sentence_hash = ?', userId, sha256(sentence));
   return row ? String(row.analysis) : null;
 }
 
-export function cacheAnalysis(sentence: string, analysis: string, model: string): void {
-  run(
-    `INSERT INTO analysis_cache (sentence_hash, sentence, analysis, model, created_at)
-     VALUES (?, ?, ?, ?, ?) ON CONFLICT(sentence_hash) DO NOTHING`,
-    sentenceHash(sentence),
-    sentence,
-    analysis,
-    model,
-    new Date().toISOString()
-  );
+export function cacheAnalysis(userId: string, sentence: string, analysis: string): void {
+  run(`INSERT INTO private_analysis_cache (user_id, sentence_hash, analysis) VALUES (?, ?, ?)
+       ON CONFLICT (user_id, sentence_hash) DO NOTHING`, userId, sha256(sentence), analysis);
 }
 
 // --- стоимость и общий месячный потолок ---------------------------------------------------

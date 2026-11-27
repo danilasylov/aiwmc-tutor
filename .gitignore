@@ -37,6 +37,7 @@ next-env.d.ts
 
 # Офлайн-словарь WikDict (~20 МБ), скачивается автоматически при npm run dict
 /wikdict
+/models/
 
 # SQLite приложения и каталог, куда она пишется в dev-режиме
 *.sqlite3

@@ -242,4 +242,15 @@ export const MIGRATIONS: Migration[] = [
       );
     `,
   },
+  {
+    name: '003_private_analysis_cache',
+    sql: `
+      CREATE TABLE private_analysis_cache (
+        user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        sentence_hash TEXT NOT NULL,
+        analysis TEXT NOT NULL,
+        PRIMARY KEY (user_id, sentence_hash)
+      );
+    `,
+  },
 ];
