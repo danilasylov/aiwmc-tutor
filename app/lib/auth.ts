@@ -204,12 +204,51 @@ export async function consumeInvite(
 
 const DUMMY_HASH = `scrypt$32768$8$1$${Buffer.alloc(16).toString('base64')}$${Buffer.alloc(64).toString('base64')}`;
 
-export async function verifyCredentials(login: string, password: string): Promise<User | null> {
+export async function signIn(login: string, password: string, userAgent: string | null) {
   const row = one('SELECT * FROM users WHERE login = ?', normalizeLogin(login));
   const stored = row && row.password_hash !== null ? String(row.password_hash) : DUMMY_HASH;
   const ok = await verifyPassword(password, stored);
   if (!ok || !row || row.password_hash === null) return null;
-  return toUser(row);
+  return tx(() => {
+    const current = one('SELECT * FROM users WHERE id = ? AND login = ? AND password_hash = ?', String(row.id), String(row.login), stored);
+    if (!current) return null;
+    const user = toUser(current);
+    return { user, token: createSession(user.id, userAgent) };
+  });
+}
+
+export async function changeTutorCredentials(
+  userId: string, sessionId: string, login: string, currentPassword: string, newPassword: string, userAgent: string | null,
+) {
+  const current = one("SELECT login, password_hash FROM users WHERE id = ? AND role = 'admin'", userId);
+  if (typeof current?.password_hash !== 'string') return { kind: 'stale' } as const;
+
+  const attemptsKey = `credentials:${userId}`;
+  const seconds = lockedForSeconds(attemptsKey);
+  if (seconds > 0) return { kind: 'locked', seconds } as const;
+  if (!await verifyPassword(currentPassword, current.password_hash)) {
+    registerFailure(attemptsKey);
+    return { kind: 'password' } as const;
+  }
+  clearFailures(attemptsKey);
+
+  const hash = newPassword ? await hashPassword(newPassword) : current.password_hash;
+  return tx(() => {
+    const latest = one("SELECT login, password_hash FROM users WHERE id = ? AND role = 'admin'", userId);
+    const session = one('SELECT 1 FROM sessions WHERE id = ? AND user_id = ? AND expires_at > ?', sessionId, userId, new Date().toISOString());
+    if (!session || latest?.login !== current.login || latest?.password_hash !== current.password_hash) {
+      return { kind: 'stale' } as const;
+    }
+    if (login === current.login && !newPassword) return { kind: 'unchanged' } as const;
+    if (one('SELECT 1 FROM users WHERE login = ? AND id <> ?', login, userId)) return { kind: 'taken' } as const;
+
+    run('UPDATE users SET login = ?, password_hash = ? WHERE id = ?', login, hash, userId);
+    if (!newPassword) return { kind: 'ok', login, token: null } as const;
+
+    run("DELETE FROM invites WHERE user_id = ? AND purpose = 'reset'", userId);
+    destroyAllSessions(userId);
+    return { kind: 'ok', login, token: createSession(userId, userAgent) } as const;
+  });
 }
 
 // --- ограничитель подбора --------------------------------------------------------------

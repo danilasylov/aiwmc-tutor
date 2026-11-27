@@ -6951,6 +6951,7 @@ main.toc.mn-dict {
 /* Кабинет репетитора и показ урока */
 .tutor-auth { max-width: 36rem; padding-top: clamp(2rem, 9vh, 6rem); }
 .tutor-auth > p { margin-block: 0.9rem; line-height: 1.6; }
+.account-credentials { max-width: 30rem; margin-block: 1.5rem; }
 .tutor-form { display: grid; gap: 0.85rem; margin-block: 1rem 1.5rem; justify-items: start; }
 .tutor-form label, .tutor-invite label { display: grid; gap: 0.3rem; width: 100%; }
 .tutor-form label.tutor-check { display: flex; gap: 0.65rem; align-items: baseline; }

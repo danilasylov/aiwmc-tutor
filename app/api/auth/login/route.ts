@@ -5,12 +5,11 @@ import {
   SESSION_COOKIE,
   SESSION_COOKIE_OPTIONS,
   clearFailures,
-  createSession,
   lockedForSeconds,
   normalizeLogin,
   validLogin,
   registerFailure,
-  verifyCredentials,
+  signIn,
 } from '../../../lib/auth';
 
 export async function POST(request: Request): Promise<NextResponse> {
@@ -40,8 +39,8 @@ export async function POST(request: Request): Promise<NextResponse> {
     }
   }
 
-  const user = await verifyCredentials(login, password);
-  if (!user) {
+  const session = await signIn(login, password, request.headers.get('user-agent'));
+  if (!session) {
     for (const key of keys) registerFailure(key);
     // Одна и та же формулировка на «нет такого аккаунта» и «неверный пароль»: иначе форма
     // входа превращается в проверялку, у кого из знакомых есть подписка.
@@ -49,7 +48,6 @@ export async function POST(request: Request): Promise<NextResponse> {
   }
 
   for (const key of keys) clearFailures(key);
-  const token = createSession(user.id, request.headers.get('user-agent'));
-  (await cookies()).set(SESSION_COOKIE, token, SESSION_COOKIE_OPTIONS);
-  return NextResponse.json({ user });
+  (await cookies()).set(SESSION_COOKIE, session.token, SESSION_COOKIE_OPTIONS);
+  return NextResponse.json({ user: session.user });
 }

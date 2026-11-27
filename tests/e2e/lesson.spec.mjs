@@ -297,6 +297,68 @@ test('Урок от приглашения до завершения зерка�
       }
     });
 
+    await test.step('Репетитор меняет логин и пароль во вкладке «Аккаунт»', async () => {
+      const credentialsPath = '/api/account/credentials';
+      const login = 'tutor.updated';
+      const newPassword = password + '-updated';
+      const secondSession = await browser.newContext({ baseURL });
+      try {
+        const data = { login, currentPassword: password, newPassword };
+        expect((await secondSession.request.patch(credentialsPath, { headers, data })).status()).toBe(401);
+        expect((await otherContext.request.patch(credentialsPath, { headers, data })).status()).toBe(403);
+        await json(await secondSession.request.post('/api/auth/login', {
+          headers, data: { login: tutorLogin, password },
+        }), 200);
+
+        await tutor.getByRole('link', { name: 'Аккаунт' }).click();
+        const account = tutor.getByRole('region', { name: 'Логин и пароль' });
+        const username = account.getByLabel('Логин', { exact: true });
+        const currentPassword = account.getByLabel('Текущий пароль');
+        const newPasswordField = account.getByLabel('Новый пароль', { exact: true });
+        const repeat = account.getByLabel('Повторите новый пароль');
+        const save = account.getByRole('button', { name: 'Сохранить изменения' });
+        await expect(username).toHaveValue(tutorLogin);
+        await username.fill(studentLogin);
+        await currentPassword.fill('wrong-password');
+        await save.click();
+        await expect(account.getByRole('alert')).toHaveText('Текущий пароль неверен');
+        await currentPassword.fill(password);
+        await save.click();
+        await expect(account.getByRole('alert')).toHaveText('Этот логин уже занят');
+        await username.fill(login.toUpperCase());
+        await save.click();
+        await expect(account.getByRole('status')).toHaveText('Изменения сохранены');
+        await expect(tutor.getByText(`Репетитор · ${login}`, { exact: true })).toBeVisible();
+        expect((await json(await secondSession.request.get('/api/account'), 200)).user.login).toBe(login);
+
+        await currentPassword.fill(password);
+        await newPasswordField.fill(newPassword);
+        await repeat.fill(password);
+        await save.click();
+        await expect(account.getByRole('alert')).toHaveText('Новые пароли не совпадают');
+        await repeat.fill(newPassword);
+        await save.click();
+        await expect(account.getByRole('status')).toHaveText('Изменения сохранены');
+        expect((await secondSession.request.get('/api/account')).status()).toBe(401);
+        await tutor.reload();
+        await expect(username).toHaveValue(login);
+
+        for (const old of [{ login: tutorLogin, password: newPassword }, { login, password }]) {
+          expect((await secondSession.request.post('/api/auth/login', { headers, data: old })).status()).toBe(401);
+        }
+        await tutor.getByRole('button', { name: 'Выйти' }).click();
+        await expect(tutor).toHaveURL('/login');
+        await tutor.getByLabel('Логин', { exact: true }).fill(login);
+        await tutor.getByLabel('Пароль', { exact: true }).fill(newPassword);
+        await tutor.getByRole('button', { name: 'Войти' }).click();
+        await expect(tutor).toHaveURL('/');
+        await expect(tutor.getByRole('link', { name: 'Мои ученики' })).toBeVisible();
+        expect((await tutor.request.get('/api/teach/students')).status()).toBe(200);
+      } finally {
+        await secondSession.close();
+      }
+    });
+
     expect(errors).toEqual([]);
   } finally {
     await otherContext.close();
