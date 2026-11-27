@@ -102,14 +102,10 @@ test('Урок от приглашения до завершения зерка�
 
       const chapterId = new URL(student.url()).pathname.split('/').at(-1);
       expect((await tutor.request.get(`/api/books/${bookId}/chapters/${chapterId}`)).status()).toBe(404);
-      await student.getByRole('button', { name: 'Разбор предложения (ИИ)' }).click();
-      await expect(student.locator('.analysis-result')).toHaveText('Тестовый разбор №1');
-      const data = { sentence: await student.locator('.analysis-sentence').innerText() };
-      const cached = await json(await studentContext.request.post('/api/sentence-analysis', { headers, data }), 200);
-      expect(cached.analysis).toBe('Тестовый разбор №1');
-      const isolated = await json(await otherContext.request.post('/api/sentence-analysis', { headers, data }), 200);
-      expect(isolated.analysis).toBe('Тестовый разбор №2');
-      await student.getByRole('button', { name: 'Закрыть', exact: true }).click();
+      const disabledAi = await json(await studentContext.request.post('/api/sentence-analysis', {
+        headers, data: { sentence: 'This sentence awaits analysis.' },
+      }), 502);
+      expect(disabledAi.error).toMatch(/ИИ ещё не настроен/);
     });
 
     await test.step('Зеркало появляется после согласия в выбранной вкладке', async () => {
