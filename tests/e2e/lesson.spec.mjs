@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { devices, expect, test } from '@playwright/test';
 import { cacheExercises, practiceWords } from './fixtures.mjs';
 
 const password = 'test-only-password';
@@ -27,6 +27,15 @@ function mirrorText(tutor, text) {
   return expect(tutor.locator('.mirror-viewport').getByText(text, { exact: false }).first()).toBeVisible();
 }
 
+async function expectMirrorRatio(tutor, { width, height }) {
+  const frame = tutor.getByRole('region', { name: 'Экран ученика' });
+  await expect(frame).toBeVisible();
+  await expect.poll(async () => {
+    const box = await frame.boundingBox();
+    return box ? box.width / box.height : 0;
+  }).toBeCloseTo(width / height, 2);
+}
+
 test('Урок от приглашения до завершения зеркала и восстановления доступа', async ({ browser, page: tutor, baseURL }) => {
   const invite = process.env.AIWMC_E2E_INVITE;
   const epub = process.env.AIWMC_E2E_EPUB;
@@ -34,7 +43,8 @@ test('Урок от приглашения до завершения зерка�
   if (!baseURL || !invite || !epub || !database) throw new Error('Запустите сценарий через npm run test:e2e');
 
   const headers = { Origin: baseURL };
-  const studentContext = await browser.newContext({ baseURL, viewport: { width: 450, height: 720 } });
+  const phoneViewport = { width: 450, height: 720 };
+  const studentContext = await browser.newContext({ ...devices['iPhone 13'], baseURL, viewport: phoneViewport });
   const otherContext = await browser.newContext({ baseURL });
   const student = await studentContext.newPage();
   const other = await otherContext.newPage();
@@ -136,8 +146,15 @@ test('Урок от приглашения до завершения зерка�
       await anotherTab.close();
     });
 
-    await test.step('Перевод выровнен по тексту в обычном и полноэкранном просмотре', async () => {
+    await test.step('Зеркало телефона сохраняет пропорции при повороте и в полноэкранном режиме', async () => {
       const viewport = tutor.locator('.mirror-viewport');
+      await expect(tutor.locator('.mirror-observer-head [role="status"]')).toHaveText('Читалка · Телефон');
+      await expectMirrorRatio(tutor, phoneViewport);
+      const landscape = { width: phoneViewport.height, height: phoneViewport.width };
+      await student.setViewportSize(landscape);
+      await expectMirrorRatio(tutor, landscape);
+      await student.setViewportSize(phoneViewport);
+      await expectMirrorRatio(tutor, phoneViewport);
       await expect(viewport.locator('.bar .ru').first()).toContainText('утро');
       function translationAlignment() {
         return viewport.evaluate((element) => {
@@ -157,6 +174,7 @@ test('Урок от приглашения до завершения зерка�
       await expect.poll(translationAlignment).toBeLessThan(1);
       await enter.click();
       await expect(fullscreen).toBeVisible();
+      await expectMirrorRatio(tutor, phoneViewport);
       await expect.poll(translationAlignment).toBeLessThan(1);
       await exit.click();
       await expect(fullscreen).toHaveCount(0);
@@ -230,6 +248,30 @@ test('Урок от приглашения до завершения зерка�
       await student.getByRole('button', { name: 'Остановить показ' }).click();
       await expect(tutor.getByText('Показ завершён или запрос отклонён')).toBeVisible();
       await expect(tutor.locator('.mirror-viewport')).toHaveCount(0);
+    });
+
+    await test.step('Показ планшета и компьютера сохраняет пропорции их окон', async () => {
+      const storageState = await studentContext.storageState();
+      const tablet = {
+        ...devices['iPad Pro 11'],
+        userAgent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Safari/605.1.15',
+      };
+      for (const [device, label] of [[tablet, 'Планшет'], [devices['Desktop Chrome'], 'Компьютер']]) {
+        const context = await browser.newContext({ ...device, baseURL, storageState });
+        try {
+          const viewer = await context.newPage();
+          await viewer.goto('/dashboard');
+          await tutor.getByRole('button', { name: 'К ученику' }).click();
+          await tutor.getByRole('button', { name: 'Наблюдать урок' }).click();
+          await viewer.getByRole('button', { name: 'Показать урок' }).click();
+          await expect(tutor.locator('.mirror-observer-head [role="status"]')).toHaveText('Дашборд · ' + label);
+          await expectMirrorRatio(tutor, device.viewport);
+          await viewer.getByRole('button', { name: 'Остановить показ' }).click();
+          await expect(tutor.getByRole('button', { name: 'К ученику' })).toBeVisible();
+        } finally {
+          await context.close();
+        }
+      }
     });
 
     await test.step('Сброс пароля сохраняет прогресс и завершает старый сеанс', async () => {

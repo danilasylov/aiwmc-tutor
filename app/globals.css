@@ -7009,8 +7009,26 @@ body:has(.student-mirror-notice.is-active) { padding-bottom: 4rem; }
   overflow: auto; scrollbar-gutter: stable both-edges;
   background: var(--paper); color: var(--ink);
 }
-.mirror-screen:fullscreen .mirror-viewport {
+.mirror-frame {
+  margin-inline: auto;
+  border: 1px solid var(--rule); border-radius: 0.65rem;
+  background: var(--paper); color: var(--ink);
+}
+.mirror-frame[data-device] {
+  width: min(100%, var(--mirror-source-width), calc(75dvh * var(--mirror-source-ratio)));
+  aspect-ratio: var(--mirror-source-ratio);
+  overflow: auto;
+}
+.mirror-screen:fullscreen .mirror-frame {
   min-height: 100%; border: 0; border-radius: 0;
+}
+.mirror-screen:fullscreen .mirror-frame[data-device] {
+  width: min(100%, calc(max(1px, 100dvh - 5rem) * var(--mirror-source-ratio)));
+  min-height: 0;
+  margin-block: 1rem;
+}
+.mirror-screen:fullscreen .mirror-viewport {
+  min-height: 0;
 }
 .mirror-screen-status { padding: 1rem; }
 .mirror-screen .mirror-fullscreen-exit {
@@ -7019,7 +7037,7 @@ body:has(.student-mirror-notice.is-active) { padding-bottom: 4rem; }
 }
 .mirror-viewport {
   isolation: isolate; contain: paint; overflow-wrap: anywhere;
-  border: 1px solid var(--rule); border-radius: 0.65rem; background: var(--paper); color: var(--ink);
+  container: mirror-content / inline-size;
   min-height: 11rem; padding-bottom: 0.75rem;
 }
 .mirror-viewport .analysis-panel, .mirror-viewport .grammar-side,
@@ -7033,6 +7051,18 @@ body:has(.student-mirror-notice.is-active) { padding-bottom: 4rem; }
 .mirror-viewport .bar.bar-empty { display: none; }
 .mirror-viewport .bar .chip { padding-inline: 0; }
 .mirror-viewport .reading { padding-top: 0.75rem; min-height: 0; }
+@container mirror-content (max-width: 900px) {
+  .grammar-layout { grid-template-columns: minmax(0, 1fr); gap: 0; padding-top: 0; }
+  .grammar-side { order: -1; }
+  .grammar-side .side-topics { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+}
+@container mirror-content (max-width: 44rem) {
+  .dash-top { grid-template-columns: minmax(0, 1fr); }
+}
+@container mirror-content (max-width: 40rem) {
+  .review-actions { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .words-tools { flex-direction: column; align-items: stretch; }
+}
 .mirror-answer {
   flex: 0 1 21rem; padding: 1rem; border: 1px solid var(--rule); border-radius: 0.65rem;
   overflow-wrap: anywhere;

@@ -1,7 +1,7 @@
 'use client';
 
 import { createElement, useEffect, useRef, useState, type CSSProperties } from 'react';
-import { mirrorTitles, type MirrorNode, type TutorMirrorState } from '../lib/mirror-protocol';
+import { mirrorDeviceLabels, mirrorTitles, type MirrorNode, type TutorMirrorState } from '../lib/mirror-protocol';
 import { mirrorBeacon, mirrorPost } from '../lib/mirror-view';
 import { CheckIcon, PlusIcon, SpeakerIcon } from './icons';
 
@@ -105,6 +105,11 @@ export default function TutorMirror({ userId, name, onClose }: { userId: string;
   }, [userId]);
 
   const snapshot = state?.status === 'active' ? state.snapshot : null;
+  const source = snapshot?.viewport;
+  const frameStyle = source ? {
+    '--mirror-source-width': `${source.width}px`,
+    '--mirror-source-ratio': source.width / source.height,
+  } as CSSProperties : undefined;
   const status = snapshot ? mirrorTitles[snapshot.screen] : state?.status === 'active'
     ? 'Ученик переключает экран или приостановил показ'
     : state?.status === 'ended' ? 'Показ завершён или запрос отклонён'
@@ -114,7 +119,7 @@ export default function TutorMirror({ userId, name, onClose }: { userId: string;
       <header className="mirror-observer-head">
         <div>
           <h1>Урок · {name}</h1>
-          <p className="author" role="status">{status}</p>
+          <p className="author" role="status">{status}{source && ` · ${mirrorDeviceLabels[source.device]}`}</p>
           {error && <p role="alert">{error}</p>}
           {fullscreenError && <p role="alert">{fullscreenError}</p>}
         </div>
@@ -128,8 +133,11 @@ export default function TutorMirror({ userId, name, onClose }: { userId: string;
       <div className="mirror-layout" hidden={!snapshot && !fullscreen}>
         <div className="mirror-screen" ref={screenRef} data-theme={snapshot?.theme}>
           {snapshot ? (
-            <div className="mirror-viewport" inert>
-              {snapshot.roots.map((root, index) => render(root, index))}
+            <div className="mirror-frame" data-device={source?.device} style={frameStyle}
+              role="region" aria-label="Экран ученика" tabIndex={source ? 0 : undefined}>
+              <div className="mirror-viewport" inert>
+                {snapshot.roots.map((root, index) => render(root, index))}
+              </div>
             </div>
           ) : fullscreen && (
             <p className="mirror-screen-status" role={error ? 'alert' : 'status'}>{error || status}</p>

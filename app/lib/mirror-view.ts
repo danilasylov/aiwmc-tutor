@@ -1,6 +1,6 @@
 import {
   MIRROR_NODES, mirrorStyleKeys, safeMirrorStyle, validClasses, validNodeTag,
-  type MirrorNode, type MirrorScreen, type MirrorSnapshot, type MirrorSolution, type MirrorStyle,
+  type MirrorDevice, type MirrorNode, type MirrorScreen, type MirrorSnapshot, type MirrorSolution, type MirrorStyle,
 } from './mirror-protocol';
 
 const studyRoutes: Record<string, MirrorScreen> = {
@@ -50,6 +50,18 @@ function visibleReaderText(node: Text, view: Viewport): string {
 }
 
 const excluded = 'script, style, noscript, template, form.tutor-form, input, textarea, select, [hidden], svg, .chapter-foot';
+
+function detectMirrorDevice(): MirrorDevice {
+  const { userAgent, maxTouchPoints } = navigator;
+  if (/iPad|Tablet/i.test(userAgent)) return 'tablet';
+  if (/iPhone|iPod|Mobi/i.test(userAgent)) return 'phone';
+  if (/Android/i.test(userAgent)) return 'tablet';
+  // Safari может представляться компьютером, в том числе на iPad.
+  if ((/Macintosh/i.test(userAgent) && maxTouchPoints > 1) || matchMedia('(pointer: coarse)').matches) {
+    return Math.min(window.screen.width, window.screen.height) < 600 ? 'phone' : 'tablet';
+  }
+  return 'desktop';
+}
 
 export function captureMirror(path: string, solution?: MirrorSolution): MirrorSnapshot | null {
   const screen = mirrorScreen(path);
@@ -134,7 +146,8 @@ export function captureMirror(path: string, solution?: MirrorSolution): MirrorSn
     add(main, contentView);
   }
   const theme = getComputedStyle(main).getPropertyValue('--mirror-theme').trim() === 'dark' ? 'dark' : 'light';
-  return { screen, theme, roots, solution };
+  const viewport = { device: detectMirrorDevice(), width: view.right, height: view.bottom };
+  return { screen, theme, viewport, roots, solution };
 }
 
 export function mirrorPost(action: object, signal?: AbortSignal) {

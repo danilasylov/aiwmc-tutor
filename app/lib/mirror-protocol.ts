@@ -24,6 +24,13 @@ export type MirrorNode = string | {
 export const mirrorScreens = ['library', 'book', 'reader', 'grammar', 'words', 'dashboard', 'cards', 'cloze', 'mnemonic', 'match'] as const;
 export type MirrorScreen = typeof mirrorScreens[number];
 
+export const mirrorDeviceLabels = {
+  phone: 'Телефон',
+  tablet: 'Планшет',
+  desktop: 'Компьютер',
+};
+export type MirrorDevice = keyof typeof mirrorDeviceLabels;
+
 export const mirrorTitles: Record<MirrorScreen, string> = {
   library: 'Библиотека', book: 'Оглавление', reader: 'Читалка', grammar: 'Грамматика',
   words: 'Мои слова', dashboard: 'Дашборд', cards: 'Карточки', cloze: 'Пропуск в предложении',
@@ -40,6 +47,7 @@ export type MirrorSolution = {
 export interface MirrorSnapshot {
   screen: MirrorScreen;
   theme: 'light' | 'dark';
+  viewport?: { device: MirrorDevice; width: number; height: number };
   roots: MirrorNode[];
   solution?: MirrorSolution;
 }
@@ -79,10 +87,19 @@ function text(value: unknown, max: number): value is string {
   return typeof value === 'string' && value.length <= max;
 }
 
+function validViewportSize(value: unknown): boolean {
+  return typeof value === 'number' && Number.isInteger(value) && value > 0 && value <= 32768;
+}
+
 export function validMirrorSnapshot(value: unknown): value is MirrorSnapshot {
   const data = record(value);
   if (!data || typeof data.screen !== 'string' || !screenSet.has(data.screen)) return false;
   if (data.theme !== 'light' && data.theme !== 'dark') return false;
+  if (data.viewport !== undefined) {
+    const viewport = record(data.viewport);
+    if (!viewport || typeof viewport.device !== 'string' || !Object.hasOwn(mirrorDeviceLabels, viewport.device) ||
+        !validViewportSize(viewport.width) || !validViewportSize(viewport.height)) return false;
+  }
   if (!Array.isArray(data.roots) || data.roots.length > 4) return false;
   let count = 0;
   function node(value: unknown, depth: number): boolean {
