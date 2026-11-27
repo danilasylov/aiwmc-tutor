@@ -1,6 +1,6 @@
 'use client';
 
-import { createElement, useEffect, useState, type CSSProperties } from 'react';
+import { createElement, useEffect, useRef, useState, type CSSProperties } from 'react';
 import { mirrorTitles, type MirrorNode, type TutorMirrorState } from '../lib/mirror-protocol';
 import { mirrorBeacon, mirrorPost } from '../lib/mirror-view';
 
@@ -20,6 +20,29 @@ function render(node: MirrorNode, key: number): React.ReactNode {
 export default function TutorMirror({ userId, name, onClose }: { userId: string; name: string; onClose: () => void }) {
   const [state, setState] = useState<TutorMirrorState | null>(null);
   const [error, setError] = useState('');
+  const observerRef = useRef<HTMLElement>(null);
+  const [fullscreen, setFullscreen] = useState(false);
+  const [fullscreenError, setFullscreenError] = useState('');
+
+  useEffect(() => {
+    function syncFullscreen() {
+      setFullscreen(document.fullscreenElement === observerRef.current);
+    }
+    document.addEventListener('fullscreenchange', syncFullscreen);
+    return () => document.removeEventListener('fullscreenchange', syncFullscreen);
+  }, []);
+
+  async function toggleFullscreen() {
+    const observer = observerRef.current;
+    if (!observer) return;
+    setFullscreenError('');
+    try {
+      if (document.fullscreenElement === observer) await document.exitFullscreen();
+      else await observer.requestFullscreen();
+    } catch {
+      setFullscreenError('Не удалось переключить полноэкранный режим.');
+    }
+  }
 
   useEffect(() => {
     const controller = new AbortController();
@@ -74,7 +97,7 @@ export default function TutorMirror({ userId, name, onClose }: { userId: string;
 
   const snapshot = state?.status === 'active' ? state.snapshot : null;
   return (
-    <section className="mirror-observer">
+    <section className="mirror-observer" ref={observerRef}>
       <header className="mirror-observer-head">
         <div>
           <h1>Урок · {name}</h1>
@@ -84,10 +107,16 @@ export default function TutorMirror({ userId, name, onClose }: { userId: string;
               : error ? '' : 'Ждём подтверждения ученика'}
           </p>
           {error && <p role="alert">{error}</p>}
+          {fullscreenError && <p role="alert">{fullscreenError}</p>}
         </div>
-        <button type="button" className="btn" onClick={onClose}>
-          {state?.status === 'ended' ? 'К ученику' : 'Закрыть просмотр'}
-        </button>
+        <div className="mirror-observer-actions">
+          <button type="button" className="btn ghost" onClick={toggleFullscreen}>
+            {fullscreen ? 'Выйти из полноэкранного режима' : 'На весь экран'}
+          </button>
+          <button type="button" className="btn" onClick={onClose}>
+            {state?.status === 'ended' ? 'К ученику' : 'Закрыть просмотр'}
+          </button>
+        </div>
       </header>
       {snapshot && (
         <div className="mirror-layout">

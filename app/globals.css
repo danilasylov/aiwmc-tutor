@@ -56,6 +56,8 @@
 
   --reading-size: 1.22rem;
   --reading-leading: 1.75;
+  --reading-width: 36rem;
+  --reading-gutter: 1.5rem;
   --bar-height: 3.4rem;
   --header-height: 3rem;
   /* Начальное приближение высоты .nav (одна строка ссылок) — до того, как Nav.tsx измерит
@@ -1068,10 +1070,10 @@ body:has(.offer-page) {
 }
 
 .reading {
-  max-width: 36rem;
+  max-width: var(--reading-width);
   margin: 0 auto;
   /* шапка теперь position: fixed, вне потока — сверху компенсируем её высоту сами */
-  padding: calc(var(--header-height) + 2rem) 1.5rem;
+  padding: calc(var(--header-height) + 2rem) var(--reading-gutter);
   /* место под фиксированную полосу перевода */
   padding-bottom: calc(var(--bar-height) + 6rem);
   font-family: ui-serif, Georgia, "Times New Roman", serif;
@@ -1455,7 +1457,7 @@ body:has(.offer-page) {
   /* та же ширина и центрирование, что у .reading — margin:auto с заданными left/right и
      max-width корректно центрирует сам блок; текст внутри при этом прижат к его левому
      краю (justify-content на .bar-scroll ниже), а не к центру */
-  max-width: 36rem;
+  max-width: var(--reading-width);
   margin: 0 auto;
   /* ...и те же боковые отступы, что у .reading, иначе «та же ширина» верна только для
      коробки, а не для текста: у .reading внутри padding 1.5rem, то есть строка книги
@@ -1464,7 +1466,7 @@ body:has(.offer-page) {
      отбита теми же 1.5rem, и полоска прокрутки показывала правильную границу, а строка
      под ней — нет. Полоску это не сдвигает: она position: absolute, а padding не меняет
      padding-box, от которого считаются её left/right. */
-  padding: 0 1.5rem;
+  padding: 0 var(--reading-gutter);
   height: var(--header-height);
   z-index: 4;
   background: none;
@@ -1548,8 +1550,7 @@ body:has(.offer-page) {
    полноширинную мобильную панель. */
 .bar-scrollbar {
   position: absolute;
-  left: 1.5rem;
-  right: 1.5rem;
+  inset-inline: var(--reading-gutter);
   bottom: 2px;
   height: 2px;
   border-radius: 2px;
@@ -6995,21 +6996,32 @@ body:has(.student-mirror-notice.is-active) { padding-bottom: 4rem; }
 .student-mirror-notice p { margin: 0 0 0.4rem; }
 .student-mirror-notice button + button { margin-left: 0.5rem; }
 .mirror-observer { max-width: 78rem; margin: 0 auto; padding: clamp(1rem, 4vw, 3rem); }
+.mirror-observer:fullscreen {
+  max-width: none; overflow: auto; scrollbar-gutter: stable both-edges;
+  background: var(--paper); color: var(--ink);
+}
 .mirror-observer-head {
   display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem;
   margin-bottom: 1rem;
 }
 .mirror-observer-head h1 { margin: 0; font-size: 1.6rem; }
+.mirror-observer-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
 .mirror-layout { display: flex; gap: 1rem; align-items: flex-start; }
 .mirror-viewport {
   flex: 1 1 auto; min-width: 0; isolation: isolate; contain: paint; overflow-wrap: anywhere;
   border: 1px solid var(--rule); border-radius: 0.65rem; background: var(--paper); color: var(--ink);
   min-height: 11rem; padding-bottom: 0.75rem;
 }
-.mirror-viewport .analysis-panel, .mirror-viewport .bar, .mirror-viewport .grammar-side,
+.mirror-viewport .analysis-panel, .mirror-viewport .grammar-side,
 .mirror-viewport .reading-settings-panel {
   position: static; margin: 0.75rem; inset: auto; width: auto; max-height: none; transform: none;
 }
+.mirror-viewport .bar {
+  position: relative; inset: auto; max-width: var(--reading-width); margin: 0.75rem auto;
+  padding-inline: var(--reading-gutter); background: none; box-shadow: none;
+}
+.mirror-viewport .bar.bar-empty { display: none; }
+.mirror-viewport .bar .chip { padding-inline: 0; }
 .mirror-viewport .reading { padding-top: 0.75rem; min-height: 0; }
 .mirror-answer {
   flex: 0 1 21rem; padding: 1rem; border: 1px solid var(--rule); border-radius: 0.65rem;

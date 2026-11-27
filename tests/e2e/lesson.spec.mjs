@@ -132,6 +132,34 @@ test('Урок от приглашения до завершения зерка�
       await anotherTab.close();
     });
 
+    await test.step('Перевод выровнен по тексту в обычном и полноэкранном просмотре', async () => {
+      const viewport = tutor.locator('.mirror-viewport');
+      await expect(viewport.locator('.bar .ru').first()).toContainText('утро');
+      function translationAlignment() {
+        return viewport.evaluate((element) => {
+          const bar = element.querySelector('.bar-scroll').getBoundingClientRect();
+          const reading = element.querySelector('.reading');
+          const text = reading.getBoundingClientRect();
+          const style = getComputedStyle(reading);
+          return Math.max(
+            Math.abs(bar.left - (text.left + parseFloat(style.paddingLeft))),
+            Math.abs(bar.right - (text.right - parseFloat(style.paddingRight))),
+          );
+        });
+      }
+      const enter = tutor.getByRole('button', { name: 'На весь экран' });
+      const exit = tutor.getByRole('button', { name: 'Выйти из полноэкранного режима' });
+      const fullscreen = tutor.locator('.mirror-observer:fullscreen');
+      await expect.poll(translationAlignment).toBeLessThan(1);
+      await enter.click();
+      await expect(fullscreen).toBeVisible();
+      await expect.poll(translationAlignment).toBeLessThan(1);
+      await exit.click();
+      await expect(fullscreen).toHaveCount(0);
+      await expect(enter).toBeVisible();
+      await expect(viewport.locator('.bar .ru').first()).toContainText('утро');
+    });
+
     await test.step('Репетитор видит ответы в четырёх тренажёрах и теряет доступ после остановки', async () => {
       for (const [word, translation] of practiceWords) {
         await json(await studentContext.request.put('/api/words', {
